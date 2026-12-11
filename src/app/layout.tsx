@@ -1,11 +1,13 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_Devanagari } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 
-import { SiteHeader } from "@/components/layout/site-header";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { CartHydrator } from "@/components/layout/cart-hydrator";
+import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -35,14 +37,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${devanagari.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <TooltipProvider>
-          <CartHydrator />
-          <SiteHeader />
-          <main className="flex-1 pb-20 md:pb-0">{children}</main>
-          <SiteFooter />
-          <MobileTabBar />
-          <Toaster position="top-right" />
-        </TooltipProvider>
+        {/* Core 3 + cacheComponents: ClerkProvider must sit inside <body>. */}
+        <ClerkProvider>
+          <TooltipProvider>
+            <Suspense fallback={null}>
+              <CartHydrator />
+              <SiteHeader />
+            </Suspense>
+            <main className="flex-1 pb-20 md:pb-0">{children}</main>
+            <Suspense fallback={null}>
+              <SiteFooter />
+              <MobileTabBar />
+            </Suspense>
+            <Toaster position="top-right" />
+          </TooltipProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

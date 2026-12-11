@@ -1,21 +1,31 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   Home,
+  type LucideIcon,
   ReceiptText,
   ShoppingCart,
   UserRound,
-  type LucideIcon,
 } from "lucide-react";
-
-import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCartCount, useCartHydrated } from "@/lib/cart-store";
+import { isAuthRoute } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
-const tabs: { href: string; label: string; icon: LucideIcon; match: string[] }[] = [
+const tabs: {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  match: string[];
+}[] = [
   { href: "/", label: "Home", icon: Home, match: ["/"] },
-  { href: "/cart", label: "Cart", icon: ShoppingCart, match: ["/cart", "/checkout"] },
+  {
+    href: "/cart",
+    label: "Cart",
+    icon: ShoppingCart,
+    match: ["/cart", "/checkout"],
+  },
   { href: "/orders", label: "Orders", icon: ReceiptText, match: ["/orders"] },
   { href: "/account", label: "Account", icon: UserRound, match: ["/account"] },
 ];
@@ -25,7 +35,7 @@ export function MobileTabBar() {
   const cartCount = useCartCount();
   const hydrated = useCartHydrated();
 
-  if (pathname === "/account") return null;
+  if (pathname === "/account" || isAuthRoute(pathname)) return null;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(15,23,42,0.08)] backdrop-blur-md md:hidden">
@@ -41,7 +51,9 @@ export function MobileTabBar() {
               href={tab.href}
               className={cn(
                 "flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition active:scale-95",
-                active ? "text-green-800" : "text-slate-500 hover:text-green-800",
+                active
+                  ? "text-green-800"
+                  : "text-slate-500 hover:text-green-800",
               )}
               aria-current={active ? "page" : undefined}
             >
@@ -51,7 +63,9 @@ export function MobileTabBar() {
                   active && "border-green-200 bg-green-50/80",
                 )}
               >
-                <tab.icon className={cn("size-[22px]", active && "text-green-700")} />
+                <tab.icon
+                  className={cn("size-[22px]", active && "text-green-700")}
+                />
                 {tab.href === "/cart" && hydrated && cartCount > 0 ? (
                   <span className="absolute -top-0.5 -right-1 flex min-w-4 items-center justify-center rounded-full bg-green-700 px-1 text-[10px] leading-4 font-bold text-white ring-2 ring-white">
                     {cartCount}

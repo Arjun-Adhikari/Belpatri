@@ -2,7 +2,7 @@
 
 A pixel-faithful, **UI-first** recreation of the Belpatri agri-commercial marketplace. Built with Next.js 16 (App Router), React 19, Tailwind CSS v4 and shadcn/ui on Base UI.
 
-> **Status: frontend prototype.** All content is mock data in `src/lib/data.ts`. There is no backend, database, authentication or payment integration yet — behaviour is intentionally limited to what you can see and click.
+> **Status: frontend prototype + real authentication.** Catalogue, cart, orders and payouts are still mock data in `src/lib/data.ts`, but identity is real: the app uses Clerk and calls the Express API for the signed-in account summary (`/account`).
 
 ---
 
@@ -25,6 +25,38 @@ Requirements: **Node.js 20.9+**, **pnpm 10** (`packageManager` is pinned in `pac
 | `pnpm exec tsc --noEmit` | Type-check the whole project |
 
 There is no lint or test script configured yet; Biome is installed as a dev dependency for future formatting/linting.
+
+---
+
+## Authentication
+
+Identity is provided by **Clerk** (Core 3, `@clerk/nextjs@7`). The app never talks to a database
+directly; authenticated data comes from the Express API on `:8080` using a Bearer session token.
+
+1. Copy the env template and paste your keys from the Clerk dashboard:
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
+2. Required variables:
+   | Variable | Purpose |
+   | --- | --- |
+   | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk publishable key |
+   | `CLERK_SECRET_KEY` | Clerk secret key |
+   | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | `/sign-in` |
+   | `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | `/sign-up` |
+   | `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | `/account` |
+   | `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | `/account` |
+   | `NEXT_PUBLIC_API_BASE_URL` | Express origin (`http://localhost:8080`) |
+3. The backend must run with `AUTH_MODE=clerk` and the matching secret keys, plus a webhook
+   endpoint pointed at `/api/v1/webhooks/clerk`. See `../backend/docs/auth.md`.
+
+Without real keys the app does not boot: `ClerkProvider` rejects the placeholder values.
+
+**Route protection** lives in `src/proxy.ts` and is opt-in — `/checkout`, `/account`, `/orders`,
+`/seller` and `/admin` require a session; the catalogue and `/cart` stay public.
+
+Only these files import `@clerk/nextjs`: `src/proxy.ts`, `src/app/layout.tsx`, the `(auth)` pages,
+`src/components/auth/*` and `src/lib/api-client.ts`. Feature components consume them instead.
 
 ---
 

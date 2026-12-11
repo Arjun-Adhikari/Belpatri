@@ -1,20 +1,17 @@
 "use client";
 
-import { Fragment, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Fragment, useState } from "react";
 import { toast } from "sonner";
-
-import { LoginFlow } from "@/components/account/login-flow";
-import { MenuSection } from "@/components/account/menu-section";
-import { LogoutTile, MenuTile } from "@/components/account/menu-tile";
 import {
   APP_NAME,
   APP_VERSION,
-  loginItem,
-  menuSections,
   type MenuItem,
+  menuSections,
 } from "@/components/account/menu-items";
+import { MenuSection } from "@/components/account/menu-section";
+import { LogoutTile, MenuTile } from "@/components/account/menu-tile";
 import { ProfileHeaderCard } from "@/components/account/profile-header-card";
 
 function Divider() {
@@ -28,6 +25,9 @@ export function AccountMenuScreen({
   traderId,
   licence,
   avatar,
+  verified = true,
+  onLogout,
+  notice,
 }: {
   name: string;
   company: string;
@@ -35,9 +35,11 @@ export function AccountMenuScreen({
   traderId: string;
   licence: string;
   avatar: string;
+  verified?: boolean;
+  onLogout?: () => void | Promise<void>;
+  notice?: React.ReactNode;
 }) {
   const router = useRouter();
-  const [verified] = useState(true);
   const [toggles, setToggles] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
       menuSections.flatMap((section) =>
@@ -77,7 +79,9 @@ export function AccountMenuScreen({
         >
           <ArrowLeft className="size-5" />
         </button>
-        <span className="text-[18px] font-semibold text-slate-900">Account</span>
+        <span className="text-[18px] font-semibold text-slate-900">
+          Account
+        </span>
       </header>
 
       <div className="mx-auto w-full max-w-md pb-8 md:max-w-2xl md:pb-12">
@@ -102,7 +106,8 @@ export function AccountMenuScreen({
             verified={verified}
             onUpdateKyc={() =>
               toast("KYC update", {
-                description: "Document upload is not available in the prototype.",
+                description:
+                  "Document upload is not available in the prototype.",
               })
             }
             onLinkBusiness={() =>
@@ -112,6 +117,8 @@ export function AccountMenuScreen({
             }
           />
         </div>
+
+        {notice ? <div className="px-4 pt-3">{notice}</div> : null}
 
         {menuSections.map((section) => (
           <Fragment key={section.id}>
@@ -139,13 +146,6 @@ export function AccountMenuScreen({
                     }
                   />
                 ))}
-
-                {section.id === "about" ? (
-                  <MenuTile
-                    item={loginItem}
-                    trailing={<LoginFlow className="h-8 rounded-lg px-3 text-[11px]" />}
-                  />
-                ) : null}
               </MenuSection>
             </div>
           </Fragment>
@@ -155,11 +155,15 @@ export function AccountMenuScreen({
 
         <div className="px-4 py-5">
           <LogoutTile
-            onTap={() =>
+            onTap={() => {
+              if (onLogout) {
+                void onLogout();
+                return;
+              }
               toast("Logged out", {
-                description: "Demo only — no session or cart data was cleared.",
-              })
-            }
+                description: "No session or cart data was cleared.",
+              });
+            }}
           />
         </div>
       </div>

@@ -1,20 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   Bell,
   ChevronRight,
   Menu,
   ReceiptText,
   Search,
+  ShieldCheck,
   ShoppingCart,
   Store,
   Tractor,
-  ShieldCheck,
 } from "lucide-react";
-
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Suspense, useState } from "react";
+import { AuthControls } from "@/components/auth/auth-controls";
+import { Container } from "@/components/layout/container";
+import { SiteLogo } from "@/components/layout/site-logo";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -23,10 +25,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Container } from "@/components/layout/container";
-import { SiteLogo } from "@/components/layout/site-logo";
 import { useCartCount, useCartHydrated } from "@/lib/cart-store";
-import { account, orders } from "@/lib/data";
+import { orders } from "@/lib/data";
+import { isAuthRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 const mobileLinks = [
@@ -41,7 +42,11 @@ export function SiteHeader() {
   const pathname = usePathname();
   const cartCount = useCartCount();
   const hydrated = useCartHydrated();
-  const activeOrders = orders.filter((order) => order.status !== "Delivered").length;
+  const activeOrders = orders.filter(
+    (order) => order.status !== "Delivered",
+  ).length;
+
+  if (isAuthRoute(pathname)) return null;
 
   return (
     <header
@@ -115,18 +120,16 @@ export function SiteHeader() {
               <span className="absolute top-2 right-2 size-2 rounded-full bg-green-600 ring-2 ring-white" />
             </Button>
 
-            <Link
-              href="/account"
-              className="flex size-10 items-center justify-center overflow-hidden rounded-full ring-1 ring-slate-200 transition hover:ring-2 hover:ring-green-600"
-              aria-label="Account"
+            <Suspense
+              fallback={
+                <span
+                  aria-hidden
+                  className="size-10 animate-pulse rounded-full bg-slate-100"
+                />
+              }
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/farmer.jpg"
-                alt={account.name}
-                className="size-full object-cover"
-              />
-            </Link>
+              <AuthControls />
+            </Suspense>
           </div>
         </div>
 
@@ -167,7 +170,10 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className="mt-auto border-t border-slate-100 p-4">
-            <Button className="w-full rounded-xl" render={<Link href="/account" />}>
+            <Button
+              className="w-full rounded-xl"
+              render={<Link href="/account" />}
+            >
               View trader account
             </Button>
           </div>

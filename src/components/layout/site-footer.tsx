@@ -1,10 +1,11 @@
 "use client";
 
+import { Leaf } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Leaf } from "lucide-react";
 
 import { Container } from "@/components/layout/container";
+import { isAuthRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 const footerLinks = [
@@ -16,6 +17,8 @@ const footerLinks = [
 
 export function SiteFooter() {
   const pathname = usePathname();
+
+  if (isAuthRoute(pathname)) return null;
 
   return (
     <footer
