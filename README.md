@@ -26,7 +26,8 @@ pnpm dev                        # http://localhost:8080
 | `pnpm dev` | `node --watch src/server.ts` (no tsx/nodemon needed) |
 | `pnpm build` | `tsc` → `dist/` |
 | `pnpm start` | run the compiled build |
-| `pnpm typecheck` | `tsc --noEmit` for **both** `src/` and `scripts/` |
+| `pnpm typecheck` | `tsc --noEmit` for `src/`, `scripts/` and `tests/` |
+| `pnpm test` | `node --test` suite (auth provisioning, concurrency, webhook parsing) |
 | `pnpm lint` | Biome check (format + lint + import order) |
 | `pnpm lint:fix` | apply safe Biome fixes |
 | `pnpm db:generate` | schema → SQL migration in `drizzle/` |
@@ -34,6 +35,7 @@ pnpm dev                        # http://localhost:8080
 | `pnpm db:check` | validate migration history |
 | `pnpm db:studio` | Drizzle Studio |
 | `node scripts/smoke-phase-a.ts` | end-to-end rule/constraint checks |
+| `node scripts/smoke-auth.ts` | signed/tampered Clerk webhook + provisioning lifecycle (runs the real app in `AUTH_MODE=clerk`) |
 
 > **Never run `pnpm db:push`** against a real database. It does not know about the
 > `set_updated_at()` triggers and can drop objects it does not track.
@@ -41,14 +43,18 @@ pnpm dev                        # http://localhost:8080
 ## Data model
 
 ```
-users ──1:0..1── farmers ──1:N── products
-  │                  │
-  │                  └──1:N── verification_documents
-  │
-  └──1:0..1── businesses ──1:N── products
-                     └──1:N── verification_documents
+auth_identities ──N:1── users ──1:0..1── farmers ──1:N── products
+                              │              │
+                              │              └──1:N── verification_documents
+                              │
+                              └──1:0..1── businesses ──1:N── products
+                                             └──1:N── verification_documents
 ```
 
+- External identities live in `auth_identities`, keyed by `(provider, provider_user_id)`.
+  Domain tables reference `users.id` only — never a Clerk/Cognito subject.
+- `users.role` is `customer | seller | admin`. It is an **account label plus the admin gate**;
+  seller capability is derived from having a `farmers`/`businesses` profile.
 - A `users` row with **no** profile is a customer-only account.
 - One account may hold **both** a farmer and a business profile (second one added later, KYC-gated).
 - `products` has exactly one owner: `farmer_id` **xor** `business_id` (`CHECK num_nonnulls(...) = 1`).
@@ -56,7 +62,9 @@ users ──1:0..1── farmers ──1:N── products
 - `products.price` / `quantity_available` are `numeric` with non-negative CHECKs.
 - Currency defaults to **NPR**.
 - Slugs are unique **per seller**, via two partial unique indexes (Postgres treats `NULL` as distinct).
-- `users.email` is unique case-insensitively (`lower(email)` index).
+- `users.email` is nullable (`NULL` = phone/OAuth-only sign-up) and unique case-insensitively
+  **only among live accounts**: `unique (lower(email)) where deleted_at is null and email is not null`.
+  Soft-deleting an account therefore releases its email for a genuinely new sign-up.
 
 ### Rules enforced in code, not SQL
 
@@ -64,7 +72,7 @@ users ──1:0..1── farmers ──1:N── products
 |---|---|
 | Only `verificationStatus = 'verified'` profiles may publish | `src/services/sellers.ts` |
 | Product writes need `sellerType: "farmer" \| "vendor"` | `src/services/products.ts` |
-| Only `isAdmin` users may verify/reject profiles | `src/services/verification.ts` |
+| Only `role = 'admin'` users may verify/reject profiles | `src/services/verification.ts` |
 | Public catalog shows `active` products only | `src/services/products.ts` (`scope: "all"`) |
 | A buyer cannot purchase from their own profile | **deferred** — order layer (Phase B) |
 
@@ -97,11 +105,15 @@ archived rows are only reachable through `scope: "seller"`.
 
 ## Current scope
 
-Implemented: farmer/vendor profiles, KYC document records, products, verification flow.
-`GET /health` is the only HTTP route — all others return a JSON 404 until auth lands.
+Implemented: farmer/vendor profiles, KYC documents, products, verification flow, and the
+authentication boundary (Clerk today, provider-neutral by construction).
 
-Deferred: Belpatri self-managed section, orders/cart (incl. self-purchase rule), auth/sessions,
-request validation (zod), pagination, security middleware, structured logging, tests/CI,
-deploy migrations, soft deletes, `categories` table, KYC file storage.
+HTTP routes: `GET /health`, `POST /api/v1/webhooks/clerk` (Clerk mode only), and the authenticated
+`GET /api/v1/account/summary`. Everything under `/api/v1` is authenticated by default because
+`src/routes/v1.ts` mounts `authenticate` with `router.use` before any handler.
 
-See `docs/phase-a-plan.md` and `docs/phase-a-issues.md`.
+Deferred: Belpatri self-managed section, orders/cart (incl. self-purchase rule), onboarding/profile
+creation routes, request validation (zod), pagination, security middleware, structured logging,
+CI, soft-delete revival policy, `categories` table, KYC file storage.
+
+See `docs/auth.md`, `docs/phase-a-plan.md` and `docs/phase-a-issues.md`.

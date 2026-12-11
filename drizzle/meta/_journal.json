@@ -22,6 +22,20 @@
       "when": 1796270363754,
       "tag": "0002_drop_redundant_product_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796995230048,
+      "tag": "0003_auth_identities",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796995247449,
+      "tag": "0004_drop_is_admin",
+      "breakpoints": true
     }
   ]
 }

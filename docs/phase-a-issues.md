@@ -259,3 +259,29 @@ Pre-migration backup: `%TEMP%\backend-pre-0001.dump`.
 | `users.isAdmin` boolean | no roles, no least privilege | P2 — roles |
 | No audit log for verify/reject | can't prove who approved a seller | P2 |
 | `verification_documents.file_url` is plain text | PII exposure, no access control | P2 — signed URLs + retention |
+
+---
+
+## Authentication slice - 2026-12-11
+
+Gap table above is partly closed here; see `docs/auth.md` for the full design.
+
+| Gap | Status |
+|---|---|
+| No auth | Closed - `AuthProvider` adapter, `authenticate` middleware, Clerk webhook, dev provider |
+| `users.isAdmin` boolean | Closed - `users.role` (`customer`/`seller`/`admin`) with a CHECK, `is_admin` dropped |
+| No test runner / CI | Partly closed - `pnpm test` (node:test, 11 cases, rollback-isolated); CI still absent |
+| Services import the `db` singleton | Unchanged - new auth services take `tx`; older services still use the singleton |
+| `userId` is a service parameter | Unchanged - `req.currentUser.id` exists, services not yet refactored to `actor` |
+| Soft deletes | `users.deleted_at` exists; domain tables still hard-delete |
+
+### Migration notes
+
+- `0003_auth_identities.sql` adds `auth_identities`, makes `users.email` nullable, adds `role` and
+  `deleted_at`, and replaces the full email unique index with a partial one
+  (`where deleted_at is null and email is not null`). The `is_admin -> role` backfill is appended
+  by hand because drizzle-kit does not emit data statements.
+- `0004_drop_is_admin.sql` drops `is_admin`. Split from `0003` because drizzle-kit prompts
+  interactively when a column is dropped and another added in the same table, and the prompt needs
+  a TTY.
+- Apply both together; code from this commit reads `role` and never `is_admin`.

@@ -31,6 +31,18 @@ export const ERROR_CATALOG = {
     status: 403,
     message: "Only verified sellers can publish products",
   },
+  UNAUTHENTICATED: {
+    status: 401,
+    message: "Authentication required",
+  },
+  ACCOUNT_DELETED: {
+    status: 403,
+    message: "This account has been deleted",
+  },
+  WEBHOOK_SIGNATURE_INVALID: {
+    status: 400,
+    message: "Webhook signature verification failed",
+  },
   NOT_ADMIN: {
     status: 403,
     message: "Admin privileges required",

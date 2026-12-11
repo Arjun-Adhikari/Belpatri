@@ -7,14 +7,11 @@ import { AppError } from "../errors.ts";
 import type { SellerType } from "./sellers.ts";
 
 async function assertAdmin(adminUserId: string): Promise<void> {
-  const [user] = await db
-    .select({ isAdmin: users.isAdmin })
-    .from(users)
-    .where(eq(users.id, adminUserId));
+  const [user] = await db.select({ role: users.role }).from(users).where(eq(users.id, adminUserId));
   if (!user) {
     throw new AppError("USER_NOT_FOUND", "Admin user does not exist");
   }
-  if (!user.isAdmin) {
+  if (user.role !== "admin") {
     throw new AppError("NOT_ADMIN");
   }
 }

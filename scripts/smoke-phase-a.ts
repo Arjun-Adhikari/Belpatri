@@ -55,8 +55,8 @@ async function expectPgCode(name: string, fn: () => Promise<unknown>, code: stri
   }
 }
 
-async function createUser(email: string, isAdmin = false) {
-  const [row] = await db.insert(users).values({ email, name: email, isAdmin }).returning();
+async function createUser(email: string, role: "customer" | "admin" = "customer") {
+  const [row] = await db.insert(users).values({ email, name: email, role }).returning();
   if (!row) throw new Error(`could not create user ${email}`);
   return row;
 }
@@ -65,7 +65,7 @@ async function main() {
   // Clean slate for previous runs
   await db.delete(users).where(ilike(users.email, "smoke+%"));
 
-  const admin = await createUser("smoke+admin@example.com", true);
+  const admin = await createUser("smoke+admin@example.com", "admin");
   const farmerUser = await createUser("smoke+farmer@example.com");
   const vendorUser = await createUser("smoke+vendor@example.com");
   const nobody = await createUser("smoke+nobody@example.com");
