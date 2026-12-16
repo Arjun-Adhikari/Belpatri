@@ -7,6 +7,7 @@ declare global {
       currentUser?: {
         id: string;
         email: string | null;
+        name: string | null;
         role: UserRole;
       };
     }

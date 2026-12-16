@@ -42,6 +42,7 @@ export async function accountSummaryHandler(req: Request, res: Response): Promis
     user: {
       id: current.id,
       email: current.email,
+      name: current.name,
       role: current.role,
     },
     seller: {

@@ -30,6 +30,7 @@ export function createAuthenticate(provider: AuthProvider) {
       req.currentUser = {
         id: user.id,
         email: user.email,
+        name: user.name,
         role: user.role,
       };
       next();
