@@ -31,6 +31,12 @@ export function AuthControls() {
         >
           My account
         </Link>
+        <Link
+          href="/seller/listings"
+          className="hidden text-[13px] font-semibold text-slate-700 transition hover:text-green-800 md:inline-flex"
+        >
+          My listings
+        </Link>
         <UserButton />
       </Show>
     </>

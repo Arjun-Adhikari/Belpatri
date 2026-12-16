@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import "./globals.css";
 
 import { CartHydrator } from "@/components/layout/cart-hydrator";
+import { DraftHydrator } from "@/components/layout/draft-hydrator";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <TooltipProvider>
             <Suspense fallback={null}>
               <CartHydrator />
+              <DraftHydrator />
               <SiteHeader />
             </Suspense>
             <main className="flex-1 pb-20 md:pb-0">{children}</main>

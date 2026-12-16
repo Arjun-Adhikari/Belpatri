@@ -4,6 +4,7 @@ import {
   Bell,
   ChevronRight,
   Menu,
+  Package,
   ReceiptText,
   Search,
   ShieldCheck,
@@ -35,6 +36,7 @@ const mobileLinks = [
   { href: "/?market=vendor", label: "Vendor Stores", icon: Store },
   { href: "/?market=farmer", label: "Farmer Direct", icon: Tractor },
   { href: "/orders", label: "Trade Orders", icon: ReceiptText },
+  { href: "/seller/listings", label: "My Listings", icon: Package },
 ];
 
 export function SiteHeader() {

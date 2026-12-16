@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import { ListingUpload } from "@/components/marketplace/listing-upload";
 import { ProductGrid } from "@/components/marketplace/product-grid";
 import { categories } from "@/lib/data";
 import { categoryIcons } from "@/lib/icons";
@@ -18,9 +19,13 @@ type Group = {
 export function VendorCatalogue({
   products,
   vendorSlug,
+  vendorId,
+  vendorName,
 }: {
   products: Product[];
   vendorSlug: string;
+  vendorId: string;
+  vendorName: string;
 }) {
   const groups = useMemo(() => {
     const map = new Map<string, Group>();
@@ -54,6 +59,11 @@ export function VendorCatalogue({
 
   return (
     <div className="space-y-4">
+      <ListingUpload
+        market="vendor"
+        lockedOwner={{ id: vendorId, name: vendorName }}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[13px] font-semibold tracking-wider text-slate-400 uppercase">
           Shop by category

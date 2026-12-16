@@ -9,6 +9,7 @@ import {
 
 import { Container } from "@/components/layout/container";
 import { CategoryPills } from "@/components/marketplace/category-pills";
+import { ListingUpload } from "@/components/marketplace/listing-upload";
 import { MarketHero } from "@/components/marketplace/market-hero";
 import { MarketTabs } from "@/components/marketplace/market-tabs";
 import { ProductGrid } from "@/components/marketplace/product-grid";
@@ -145,6 +146,8 @@ export default async function HomePage({
         </section>
       ) : (
         <>
+          <ListingUpload market={market} />
+
           <CategoryPills market={market} active={category} q={query || undefined} />
 
           <section className="space-y-4">

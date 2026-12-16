@@ -179,7 +179,12 @@ export default async function VendorStorePage({
             All vendor stores
           </Link>
         </div>
-        <VendorCatalogue products={catalogueProducts} vendorSlug={vendor.slug} />
+        <VendorCatalogue
+          products={catalogueProducts}
+          vendorSlug={vendor.slug}
+          vendorId={vendor.id}
+          vendorName={vendor.name}
+        />
       </section>
 
       <section className="grid gap-3 rounded-2xl border border-green-200 bg-green-50/60 p-4 sm:grid-cols-3">
