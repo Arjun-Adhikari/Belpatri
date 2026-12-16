@@ -211,13 +211,28 @@ export type PublicListingFilters = {
 };
 
 type ListingRow = Product & {
-  business: { id: string; name: string; slug: string } | null;
-  farmer: { id: string; farmName: string } | null;
+  business: {
+    id: string;
+    name: string;
+    slug: string;
+    address: string | null;
+    region: string | null;
+  } | null;
+  farmer: {
+    id: string;
+    farmName: string;
+    address: string | null;
+    region: string | null;
+  } | null;
 };
 
 const OWNER_COLUMNS = {
-  business: { columns: { id: true, name: true, slug: true } },
-  farmer: { columns: { id: true, farmName: true } },
+  business: {
+    columns: { id: true, name: true, slug: true, address: true, region: true },
+  },
+  farmer: {
+    columns: { id: true, farmName: true, address: true, region: true },
+  },
 } as const;
 
 /** Public JSON shape of a listing, shared by every product endpoint. */
@@ -244,9 +259,20 @@ export function toListingDto(row: ListingRow) {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     vendor: row.business
-      ? { id: row.business.id, name: row.business.name, slug: row.business.slug }
+      ? {
+          id: row.business.id,
+          name: row.business.name,
+          slug: row.business.slug,
+          location: row.business.address ?? row.business.region ?? null,
+        }
       : null,
-    farmer: row.farmer ? { id: row.farmer.id, name: row.farmer.farmName } : null,
+    farmer: row.farmer
+      ? {
+          id: row.farmer.id,
+          name: row.farmer.farmName,
+          location: row.farmer.address ?? row.farmer.region ?? null,
+        }
+      : null,
   };
 }
 

@@ -19,8 +19,12 @@ const STORE_COLUMNS = {
 };
 
 const LISTING_WITH = {
-  business: { columns: { id: true, name: true, slug: true } },
-  farmer: { columns: { id: true, farmName: true } },
+  business: {
+    columns: { id: true, name: true, slug: true, address: true, region: true },
+  },
+  farmer: {
+    columns: { id: true, farmName: true, address: true, region: true },
+  },
 } as const;
 
 type StoreRow = {
