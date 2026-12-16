@@ -52,7 +52,9 @@ export const env = {
   // Auth mode = "clerk" only
   clerkPublishableKey: mode === "clerk" ? required("CLERK_PUBLISHABLE_KEY") : undefined,
   clerkSecretKey: mode === "clerk" ? required("CLERK_SECRET_KEY") : undefined,
-  clerkWebhookSecret: mode === "clerk" ? required("CLERK_WEBHOOK_SIGNING_SECRET") : undefined,
+  // Optional even in clerk mode. When unset, the webhook route is not mounted
+  // and users are provisioned on their first authenticated request instead.
+  clerkWebhookSecret: mode === "clerk" ? optional("CLERK_WEBHOOK_SIGNING_SECRET") : undefined,
 
   // Auth mode = "dev" only
   devAuthSubject: optional("DEV_AUTH_SUBJECT") ?? "dev_user",

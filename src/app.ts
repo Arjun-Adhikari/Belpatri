@@ -39,12 +39,29 @@ export async function createApp(): Promise<Application> {
 
   // Raw body for the webhook ONLY, ahead of express.json(). Signature
   // verification needs the exact bytes Clerk sent.
-  if (env.authMode === "clerk") {
+  if (env.authMode === "clerk" && env.clerkWebhookSecret) {
     const { clerkWebhookHandler } = await import("./webhooks/clerk.ts");
     app.post(
       "/api/v1/webhooks/clerk",
       express.raw({ type: "application/json" }),
       clerkWebhookHandler,
+    );
+  } else if (env.authMode === "clerk") {
+    // Keep the path reserved and honest until the signing secret is configured,
+    // instead of letting the request fall through to the authenticated router.
+    app.post(
+      "/api/v1/webhooks/clerk",
+      express.raw({ type: "application/json" }),
+      (_req: Request, res: Response) => {
+        res.status(503).json({
+          error: "Clerk webhook is not configured",
+          code: "WEBHOOK_NOT_CONFIGURED",
+        });
+      },
+    );
+    console.warn(
+      "[auth] CLERK_WEBHOOK_SIGNING_SECRET is not set - Clerk webhook disabled; " +
+        "users are provisioned on their first authenticated request.",
     );
   }
 

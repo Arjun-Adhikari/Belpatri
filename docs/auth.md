@@ -89,7 +89,7 @@ acknowledged with 200 and ignored.
 | Mode | Behaviour |
 |---|---|
 | `dev` (default in development) | Every request is a fixed local identity. Override per request with `x-dev-user`, `x-dev-email`; send `x-dev-user: anonymous` to simulate a signed-out caller. |
-| `clerk` | Verifies Clerk session tokens. Requires `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET`. |
+| `clerk` | Verifies Clerk session tokens. Requires `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. `CLERK_WEBHOOK_SIGNING_SECRET` is optional: without it the webhook route returns `503 WEBHOOK_NOT_CONFIGURED` and users are provisioned on their first authenticated request. |
 
 The dev provider exists so the full Next → Express → Postgres loop can be built and tested before
 a Clerk instance is wired. It cannot run in production.
@@ -101,12 +101,14 @@ a Clerk instance is wired. It cannot run in production.
    AUTH_MODE=clerk
    CLERK_PUBLISHABLE_KEY=pk_test_...
    CLERK_SECRET_KEY=sk_test_...
-   CLERK_WEBHOOK_SIGNING_SECRET=whsec_...
+   CLERK_WEBHOOK_SIGNING_SECRET=whsec_...   # optional; see step 2
    FRONTEND_URL=http://localhost:3000
    ```
-2. In the Clerk dashboard, add a webhook endpoint
+2. Optional but recommended: in the Clerk dashboard, add a webhook endpoint
    `https://<api-host>/api/v1/webhooks/clerk` subscribed to `user.created`, `user.updated`,
-   `user.deleted`, and copy the signing secret into `CLERK_WEBHOOK_SIGNING_SECRET`.
+   `user.deleted`, and copy the signing secret into `CLERK_WEBHOOK_SIGNING_SECRET`. Until it is
+   set, the route answers `503 WEBHOOK_NOT_CONFIGURED` and the first authenticated request
+   provisions the user instead (same advisory-locked code path).
 3. Optional but recommended: add the custom session claims
    `{"email": "{{user.primary_email_address}}", "name": "{{user.full_name}}"}`.
    Without them, the adapter makes one `clerkClient.users.getUser()` call per new session to fill
