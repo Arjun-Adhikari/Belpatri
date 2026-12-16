@@ -10,7 +10,12 @@ export const metadata: Metadata = {
 export default function SignInPage() {
   return (
     <AuthFormBoundary>
-      <SignIn routing="path" path="/sign-in" />
+      <SignIn
+        routing="path"
+        path="/sign-in"
+        signUpUrl="/sign-up"
+        fallbackRedirectUrl="/account"
+      />
     </AuthFormBoundary>
   );
 }
