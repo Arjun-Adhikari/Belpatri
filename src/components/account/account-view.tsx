@@ -20,7 +20,7 @@ type SellerProfile = {
 };
 
 type AccountSummary = {
-  user: { id: string; email: string | null; role: Role };
+  user: { id: string; email: string | null; name: string | null; role: Role };
   seller: {
     isSeller: boolean;
     types: Array<"farmer" | "vendor">;
@@ -41,7 +41,8 @@ const ROLE_LABEL: Record<Role, string> = {
   admin: "Admin",
 };
 
-function displayName(email: string | null): string {
+function displayName(email: string | null, name: string | null): string {
+  if (name?.trim()) return name.trim();
   if (!email) return "Belpatri member";
   const local = email.split("@")[0] ?? email;
   return local
@@ -176,7 +177,7 @@ export function AccountView() {
 
   return (
     <AccountMenuScreen
-      name={displayName(summary.user.email)}
+      name={displayName(summary.user.email, summary.user.name)}
       company={seller.company}
       phone={summary.user.email ?? "No email on file"}
       traderId={summary.user.id.slice(0, 8)}
