@@ -23,8 +23,6 @@ export interface Vendor {
   name: string;
   initials: string;
   badge: string;
-  rating: number;
-  reviews: number;
   specializations: string[];
   location: string;
   leadTime: string;
@@ -36,7 +34,6 @@ export interface Vendor {
 export interface Product {
   id: string;
   slug: string;
-  code: string;
   market: MarketId;
   category: string;
   categoryName: string;
@@ -54,17 +51,20 @@ export interface Product {
   moisture: string;
   shelf: string;
   origin: string;
+  location?: string;
   rating?: number;
   reviews?: number;
   vendorId?: string;
+  vendorSlug?: string;
   vendorName?: string;
   farmerId?: string;
   farmerName?: string;
   village?: string;
 }
 
+/** Product snapshot a cart line carries so DB rows survive a re-render. */
 export interface CartLine {
-  productId: string;
+  product: Product;
   qty: number;
 }
 

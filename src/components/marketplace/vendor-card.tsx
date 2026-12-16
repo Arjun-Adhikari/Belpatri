@@ -1,14 +1,19 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, MapPin, Star } from "lucide-react";
+import { ArrowRight, BadgeCheck, MapPin } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { products } from "@/lib/data";
-import type { Vendor } from "@/lib/types";
+import type { Product, Vendor } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function VendorCard({ vendor }: { vendor: Vendor }) {
-  const varieties = products.filter((product) => product.vendorId === vendor.id).slice(0, 3);
-  const extra = products.filter((product) => product.vendorId === vendor.id).length - varieties.length;
+export function VendorCard({
+  vendor,
+  products,
+}: {
+  vendor: Vendor;
+  products: Product[];
+}) {
+  const varieties = products.slice(0, 3);
+  const extra = products.length - varieties.length;
 
   return (
     <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:border-green-300 hover:shadow-sm">
@@ -32,10 +37,6 @@ export function VendorCard({ vendor }: { vendor: Vendor }) {
               {vendor.location}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <span className="flex items-center gap-0.5 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-700">
-                <Star className="size-2.5 fill-amber-500 text-amber-500" />
-                {vendor.rating.toFixed(1)} ({vendor.reviews})
-              </span>
               <span className="text-[11px] font-medium text-slate-500">
                 Min: {vendor.minOrder}
               </span>

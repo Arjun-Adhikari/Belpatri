@@ -108,7 +108,7 @@ export function AddLotButton({
   }
 
   const handleAdd = () => {
-    const result = add(product.id, qty);
+    const result = add(product, qty);
 
     if (result.ok) {
       toast.success("Lot staged", {
@@ -124,7 +124,7 @@ export function AddLotButton({
         action: {
           label: "Replace cart",
           onClick: () => {
-            const replaced = replaceWith(product.id, qty);
+            const replaced = replaceWith(product, qty);
             if (replaced.ok) router.push("/cart");
           },
         },

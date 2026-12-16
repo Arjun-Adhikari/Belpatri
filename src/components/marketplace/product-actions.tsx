@@ -24,7 +24,7 @@ export function ProductActions({
   const router = useRouter();
 
   const handleAdd = () => {
-    const result = add(product.id, quantity);
+    const result = add(product, quantity);
 
     if (result.ok) {
       toast.success("Lot staged", {

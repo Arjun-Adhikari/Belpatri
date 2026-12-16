@@ -12,6 +12,7 @@ import {
   Star,
   Store,
   Tractor,
+  TriangleAlert,
   Truck,
   Warehouse,
 } from "lucide-react";
@@ -20,18 +21,13 @@ import { Container } from "@/components/layout/container";
 import { ProductActions } from "@/components/marketplace/product-actions";
 import { ProductGrid } from "@/components/marketplace/product-grid";
 import { ProductImage } from "@/components/marketplace/product-image";
-import {
-  marketById,
-  productBySlug,
-  products,
-  vendorById,
-} from "@/lib/data";
+import { getProductBySlug, getProducts } from "@/lib/catalog";
+import { marketById } from "@/lib/data";
 import { npr } from "@/lib/format";
 import { marketIcons } from "@/lib/icons";
+import type { Product } from "@/lib/types";
 
-export function generateStaticParams() {
-  return products.map((product) => ({ slug: product.slug }));
-}
+export const instant = false;
 
 export async function generateMetadata({
   params,
@@ -39,12 +35,25 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = productBySlug(slug);
-  if (!product) return { title: "Lot not found — Belpatri" };
-  return {
-    title: `${product.title} — Belpatri`,
-    description: product.description,
-  };
+  try {
+    const product = await getProductBySlug(slug);
+    if (!product) return { title: "Lot not found — Belpatri" };
+    return {
+      title: `${product.title} — Belpatri`,
+      description: product.description,
+    };
+  } catch {
+    return { title: "Commodity lot — Belpatri" };
+  }
+}
+
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .slice(0, 2)
+    .join("");
 }
 
 export default async function ProductPage({
@@ -53,19 +62,37 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = productBySlug(slug);
+
+  let product: Product | null;
+  try {
+    product = await getProductBySlug(slug);
+  } catch {
+    return (
+      <Container className="pt-10 pb-12">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-12 text-center">
+          <TriangleAlert className="mx-auto mb-2 size-9 text-amber-600" />
+          <h1 className="text-lg font-bold text-amber-950">
+            Commodity lot temporarily unavailable
+          </h1>
+          <p className="mt-1 text-[13px] text-amber-900/70">
+            The marketplace API could not be reached. Please try again shortly.
+          </p>
+        </div>
+      </Container>
+    );
+  }
   if (!product) notFound();
 
   const market = marketById[product.market];
   const MarketIcon = marketIcons[product.market];
-  const vendor = product.vendorId ? vendorById[product.vendorId] : undefined;
-  const related = products
-    .filter(
-      (item) =>
-        item.id !== product.id &&
-        (item.market === product.market || item.category === product.category),
-    )
-    .slice(0, 3);
+
+  let related: Product[] = [];
+  try {
+    const result = await getProducts({ market: product.market, limit: 12 });
+    related = result.items.filter((item) => item.id !== product.id).slice(0, 3);
+  } catch {
+    related = [];
+  }
 
   const supplierName =
     product.market === "managed"
@@ -73,12 +100,11 @@ export default async function ProductPage({
       : product.market === "vendor"
         ? (product.vendorName ?? "Verified Vendor Store")
         : (product.farmerName ?? "Verified Farmer");
-  const supplierLocation =
-    product.market === "farmer"
-      ? (product.village ?? product.origin)
-      : product.market === "vendor"
-        ? (vendor?.location ?? product.origin)
-        : product.origin;
+  const supplierLocation = product.location ?? product.origin;
+  const supplierInitials =
+    product.market === "managed"
+      ? "BP"
+      : initialsOf(supplierName) || (product.market === "vendor" ? "VS" : "FD");
 
   const specs = [
     { label: "Harvest Batch", value: product.harvest, icon: CalendarDays },
@@ -220,21 +246,13 @@ export default async function ProductPage({
 
           <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-green-700 text-sm font-bold text-white">
-              {product.market === "farmer"
-                ? (product.farmerName ?? "FD")
-                    .split(" ")
-                    .map((part) => part[0])
-                    .slice(0, 2)
-                    .join("")
-                : product.market === "vendor"
-                  ? (vendor?.initials ?? "VS")
-                  : "BP"}
+              {supplierInitials}
             </span>
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 truncate text-sm font-bold text-slate-900">
-                {product.market === "vendor" && vendor ? (
+                {product.market === "vendor" && product.vendorSlug ? (
                   <Link
-                    href={`/vendors/${vendor.slug}`}
+                    href={`/vendors/${product.vendorSlug}`}
                     className="truncate transition hover:text-green-800"
                   >
                     {supplierName}
@@ -309,25 +327,27 @@ export default async function ProductPage({
         </section>
       </div>
 
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">
-            Related lots
-          </h2>
-          <Link
-            href={`/?market=${product.market}`}
-            className="inline-flex items-center gap-1 text-[13px] font-bold text-green-700 transition hover:text-green-800"
-          >
-            <ArrowLeft className="size-3.5" />
-            Back to {market.label}
-          </Link>
-        </div>
-        <ProductGrid
-          items={related}
-          resetHref={`/?market=${product.market}`}
-          denseOnMobile
-        />
-      </section>
+      {related.length > 0 ? (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-slate-900">
+              Related lots
+            </h2>
+            <Link
+              href={`/?market=${product.market}`}
+              className="inline-flex items-center gap-1 text-[13px] font-bold text-green-700 transition hover:text-green-800"
+            >
+              <ArrowLeft className="size-3.5" />
+              Back to {market.label}
+            </Link>
+          </div>
+          <ProductGrid
+            items={related}
+            resetHref={`/?market=${product.market}`}
+            denseOnMobile
+          />
+        </section>
+      ) : null}
     </Container>
   );
 }

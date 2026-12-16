@@ -4,6 +4,7 @@ import {
   Clock3,
   MapPin,
   Store,
+  TriangleAlert,
 } from "lucide-react";
 
 import { Container } from "@/components/layout/container";
@@ -13,8 +14,12 @@ import { MarketTabs } from "@/components/marketplace/market-tabs";
 import { ProductGrid } from "@/components/marketplace/product-grid";
 import { SortSelect } from "@/components/marketplace/sort-select";
 import { VendorCard } from "@/components/marketplace/vendor-card";
-import { vendors, products } from "@/lib/data";
-import type { MarketId } from "@/lib/types";
+import {
+  getProducts,
+  getStoreCatalogues,
+  type StoreCatalogue,
+} from "@/lib/catalog";
+import type { MarketId, Product } from "@/lib/types";
 
 const validMarkets: MarketId[] = ["managed", "vendor", "farmer"];
 
@@ -33,25 +38,25 @@ export default async function HomePage({
   const category = typeof params.category === "string" ? params.category : "all";
   const query = typeof params.q === "string" ? params.q.trim() : "";
 
-  const filtered = products.filter((product) => {
-    if (product.market !== market) return false;
-    if (category !== "all" && product.category !== category) return false;
-    if (query) {
-      const haystack = `${product.title} ${product.categoryName} ${product.origin} ${
-        product.vendorName ?? ""
-      } ${product.farmerName ?? ""}`.toLowerCase();
-      if (!haystack.includes(query.toLowerCase())) return false;
-    }
-    return true;
-  });
+  let listings: Product[] = [];
+  let vendorCatalogues: StoreCatalogue[] = [];
+  let unavailable = false;
 
-  const vendorList = vendors.filter((vendor) => {
-    if (!query) return true;
-    const haystack = `${vendor.name} ${vendor.location} ${vendor.specializations.join(
-      " ",
-    )}`.toLowerCase();
-    return haystack.includes(query.toLowerCase());
-  });
+  try {
+    if (market === "vendor") {
+      vendorCatalogues = await getStoreCatalogues(query || undefined);
+    } else {
+      const result = await getProducts({
+        market,
+        ...(category !== "all" ? { category } : {}),
+        ...(query ? { q: query } : {}),
+        limit: 100,
+      });
+      listings = result.items;
+    }
+  } catch {
+    unavailable = true;
+  }
 
   const resetHref = `/?market=${market}`;
 
@@ -61,12 +66,22 @@ export default async function HomePage({
 
       <MarketHero market={market} />
 
-      {market === "vendor" ? (
+      {unavailable ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-10 text-center">
+          <TriangleAlert className="mx-auto mb-2 size-9 text-amber-600" />
+          <h3 className="text-sm font-bold text-amber-950">
+            Catalogue temporarily unavailable
+          </h3>
+          <p className="mt-1 text-[13px] text-amber-900/70">
+            The marketplace API could not be reached. Please try again shortly.
+          </p>
+        </div>
+      ) : market === "vendor" ? (
         <section className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
             <div>
               <h2 className="text-lg font-bold text-slate-900">
-                {vendorList.length} verified vendor stores
+                {vendorCatalogues.length} verified vendor stores
               </h2>
               <p className="text-[13px] text-slate-500">
                 Open a store to browse its categories and listed lots. Every
@@ -75,7 +90,7 @@ export default async function HomePage({
             </div>
           </div>
 
-          {vendorList.length === 0 ? (
+          {vendorCatalogues.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center shadow-xs">
               <Store className="mx-auto mb-2 size-10 text-slate-300" />
               <h3 className="text-sm font-bold text-slate-700">
@@ -94,9 +109,9 @@ export default async function HomePage({
             </div>
           ) : (
             <div className="grid gap-3 lg:grid-cols-2">
-              {vendorList.map((vendor) => (
+              {vendorCatalogues.map(({ vendor, products }) => (
                 <div key={vendor.id} className="min-w-0 space-y-2">
-                  <VendorCard vendor={vendor} />
+                  <VendorCard vendor={vendor} products={products} />
                   <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white/60 px-3 py-2 text-xs text-slate-500">
                     <span className="flex items-center gap-1.5">
                       <Clock3 className="size-3.5 text-green-700" />
@@ -135,14 +150,14 @@ export default async function HomePage({
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[13px] font-medium text-slate-500">
               <span>
-                Showing {filtered.length}{" "}
+                Showing {listings.length}{" "}
                 {market === "farmer" ? "farm-gate lots" : "verified lots"}
                 {query ? ` for “${query}”` : ""}
               </span>
               <SortSelect />
             </div>
 
-            <ProductGrid items={filtered} resetHref={resetHref} denseOnMobile />
+            <ProductGrid items={listings} resetHref={resetHref} denseOnMobile />
           </section>
         </>
       )}

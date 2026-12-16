@@ -3,7 +3,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { products } from "@/lib/data";
 import type { CartLine, MarketId, Product } from "@/lib/types";
 
 export const MARKET_IDS: MarketId[] = ["managed", "vendor", "farmer"];
@@ -13,10 +12,6 @@ export const emptyCarts = (): Record<MarketId, CartLine[]> => ({
   vendor: [],
   farmer: [],
 });
-
-export const productById: Record<string, Product> = Object.fromEntries(
-  products.map((product) => [product.id, product]),
-);
 
 /** Every cart may only hold lots from one seller. Managed lots share one desk. */
 export const sellerKeyOf = (product: Product) =>
@@ -38,11 +33,11 @@ export type CartResult =
 interface CartStore {
   carts: Record<MarketId, CartLine[]>;
   hydrated: boolean;
-  add: (productId: string, qty?: number) => CartResult;
+  add: (product: Product, qty?: number) => CartResult;
   setQty: (market: MarketId, productId: string, qty: number) => CartResult;
   remove: (market: MarketId, productId: string) => void;
   clear: (market: MarketId) => void;
-  replaceWith: (productId: string, qty?: number) => CartResult;
+  replaceWith: (product: Product, qty?: number) => CartResult;
   setHydrated: () => void;
 }
 
@@ -61,47 +56,49 @@ export const useCartStore = create<CartStore>()(
       carts: emptyCarts(),
       hydrated: false,
 
-      add: (productId, qty) => {
-        const product = productById[productId];
-        if (!product) return { ok: false, reason: "missing" };
+      add: (product, qty) => {
         if (!product.stock) return { ok: false, reason: "stock" };
 
         const market = product.market;
         const lines = get().carts[market];
         const seller = sellerKeyOf(product);
-        const incoming = normaliseQty(qty ?? product.moq, product.moq);
+        const min = Math.max(1, product.moq);
+        const incoming = normaliseQty(qty ?? min, min);
 
         const conflict = lines.find(
           (line) =>
-            line.productId !== productId &&
-            productById[line.productId] &&
-            sellerKeyOf(productById[line.productId]) !== seller,
+            line.product.id !== product.id && sellerKeyOf(line.product) !== seller,
         );
         if (conflict) {
           return { ok: false, reason: "vendor-lock", seller: sellerLabelOf(product) };
         }
 
-        const existing = lines.find((line) => line.productId === productId);
+        const existing = lines.find((line) => line.product.id === product.id);
         const nextQty = existing ? existing.qty + incoming : incoming;
         const nextLines = existing
           ? lines.map((line) =>
-              line.productId === productId ? { ...line, qty: nextQty } : line,
+              line.product.id === product.id
+                ? { ...line, product, qty: nextQty }
+                : line,
             )
-          : [...lines, { productId, qty: nextQty }];
+          : [...lines, { product, qty: nextQty }];
 
         set({ carts: setLines(get().carts, market, nextLines) });
         return { ok: true, qty: nextQty };
       },
 
       setQty: (market, productId, qty) => {
-        const product = productById[productId];
-        if (!product) return { ok: false, reason: "missing" };
-        if (!product.stock) return { ok: false, reason: "stock" };
-        if (qty < product.moq) return { ok: false, reason: "moq", min: product.moq };
+        const line = get().carts[market].find(
+          (item) => item.product.id === productId,
+        );
+        if (!line) return { ok: false, reason: "missing" };
+        if (!line.product.stock) return { ok: false, reason: "stock" };
+        const min = Math.max(1, line.product.moq);
+        if (qty < min) return { ok: false, reason: "moq", min };
 
         const nextQty = Math.round(qty);
-        const lines = get().carts[market].map((line) =>
-          line.productId === productId ? { ...line, qty: nextQty } : line,
+        const lines = get().carts[market].map((item) =>
+          item.product.id === productId ? { ...item, qty: nextQty } : item,
         );
         set({ carts: setLines(get().carts, market, lines) });
         return { ok: true, qty: nextQty };
@@ -109,7 +106,7 @@ export const useCartStore = create<CartStore>()(
 
       remove: (market, productId) => {
         const lines = get().carts[market].filter(
-          (line) => line.productId !== productId,
+          (line) => line.product.id !== productId,
         );
         set({ carts: setLines(get().carts, market, lines) });
       },
@@ -118,20 +115,22 @@ export const useCartStore = create<CartStore>()(
         set({ carts: setLines(get().carts, market, []) });
       },
 
-      replaceWith: (productId, qty) => {
-        const product = productById[productId];
-        if (!product) return { ok: false, reason: "missing" };
+      replaceWith: (product, qty) => {
+        if (!product.stock) return { ok: false, reason: "stock" };
         set({ carts: setLines(get().carts, product.market, []) });
-        return get().add(productId, qty);
+        return get().add(product, qty);
       },
 
       setHydrated: () => set({ hydrated: true }),
     }),
     {
       name: "belpatri-cart-v1",
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ carts: state.carts }),
+      // Version 1 stored product ids against the static mock catalogue. Those
+      // snapshots cannot resolve DB listings, so old carts start empty.
+      migrate: () => ({ carts: emptyCarts() }),
       // The header renders on the server too. Hydrate manually after mount so
       // server HTML and the first client render agree.
       skipHydration: true,

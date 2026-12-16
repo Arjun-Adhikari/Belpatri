@@ -8,19 +8,17 @@ import {
   MapPin,
   PackageCheck,
   ShieldCheck,
-  Star,
   Store,
+  TriangleAlert,
   Truck,
 } from "lucide-react";
 
 import { Container } from "@/components/layout/container";
 import { VendorCatalogue } from "@/components/marketplace/vendor-catalogue";
-import { products, vendors, vendorById } from "@/lib/data";
+import { getStoreCatalogue } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
-export function generateStaticParams() {
-  return vendors.map((vendor) => ({ slug: vendor.slug }));
-}
+export const instant = false;
 
 export async function generateMetadata({
   params,
@@ -28,12 +26,16 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const vendor = vendors.find((item) => item.slug === slug);
-  if (!vendor) return { title: "Vendor not found — Belpatri" };
-  return {
-    title: `${vendor.name} — Verified Storefront | Belpatri`,
-    description: vendor.description,
-  };
+  try {
+    const catalogue = await getStoreCatalogue(slug);
+    if (!catalogue) return { title: "Vendor not found — Belpatri" };
+    return {
+      title: `${catalogue.vendor.name} — Verified Storefront | Belpatri`,
+      description: catalogue.vendor.description,
+    };
+  } catch {
+    return { title: "Vendor store — Belpatri" };
+  }
 }
 
 export default async function VendorStorePage({
@@ -42,10 +44,28 @@ export default async function VendorStorePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const vendor = vendors.find((item) => item.slug === slug);
-  if (!vendor) notFound();
 
-  const catalogue = products.filter((product) => product.vendorId === vendor.id);
+  let catalogue: Awaited<ReturnType<typeof getStoreCatalogue>>;
+  try {
+    catalogue = await getStoreCatalogue(slug);
+  } catch {
+    return (
+      <Container className="pt-10 pb-12">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-12 text-center">
+          <TriangleAlert className="mx-auto mb-2 size-9 text-amber-600" />
+          <h1 className="text-lg font-bold text-amber-950">
+            Storefront temporarily unavailable
+          </h1>
+          <p className="mt-1 text-[13px] text-amber-900/70">
+            The marketplace API could not be reached. Please try again shortly.
+          </p>
+        </div>
+      </Container>
+    );
+  }
+
+  if (!catalogue) notFound();
+  const { vendor, products: catalogueProducts } = catalogue;
 
   return (
     <Container className="space-y-6 pt-5 pb-12">
@@ -79,10 +99,6 @@ export default async function VendorStorePage({
             <span className="flex items-center gap-1">
               <MapPin className="size-3.5" />
               {vendor.location}
-            </span>
-            <span className="flex items-center gap-0.5 rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-bold">
-              <Star className="size-3 fill-amber-300 text-amber-300" />
-              {vendor.rating.toFixed(1)} ({vendor.reviews})
             </span>
             <span className="font-mono">{vendor.badge}</span>
           </p>
@@ -127,7 +143,7 @@ export default async function VendorStorePage({
               <div className="rounded-xl bg-slate-50 px-3 py-2">
                 <Truck className="mx-auto mb-0.5 size-3.5 text-green-700" />
                 <span className="block font-bold text-slate-800">
-                  {catalogue.length}
+                  {catalogueProducts.length}
                 </span>
                 <span className="text-[11px] text-slate-400">Live lots</span>
               </div>
@@ -163,7 +179,7 @@ export default async function VendorStorePage({
             All vendor stores
           </Link>
         </div>
-        <VendorCatalogue products={catalogue} vendorSlug={vendor.slug} />
+        <VendorCatalogue products={catalogueProducts} vendorSlug={vendor.slug} />
       </section>
 
       <section className="grid gap-3 rounded-2xl border border-green-200 bg-green-50/60 p-4 sm:grid-cols-3">

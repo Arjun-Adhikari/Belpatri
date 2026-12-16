@@ -5,7 +5,7 @@ import { ShoppingCart } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { CheckoutForm } from "@/components/marketplace/checkout-form";
-import { productById, useCartHydrated, useCartStore } from "@/lib/cart-store";
+import { useCartHydrated, useCartStore } from "@/lib/cart-store";
 import { cartTotals } from "@/lib/format";
 import type { MarketId } from "@/lib/types";
 
@@ -28,18 +28,12 @@ export function CheckoutClient({
     );
   }
 
-  const detailed = lines.flatMap((line) => {
-    const product = productById[line.productId];
-    if (!product) return [];
-    return [
-      {
-        title: product.title,
-        unit: product.unit,
-        qty: line.qty,
-        price: product.price,
-      },
-    ];
-  });
+  const detailed = lines.map((line) => ({
+    title: line.product.title,
+    unit: line.product.unit,
+    qty: line.qty,
+    price: line.product.price,
+  }));
 
   if (detailed.length === 0) {
     return (

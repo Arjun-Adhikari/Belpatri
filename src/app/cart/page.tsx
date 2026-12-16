@@ -21,7 +21,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LotStepper } from "@/components/marketplace/lot-stepper";
 import { ProductImage } from "@/components/marketplace/product-image";
 import {
-  productById,
   sellerLabelOf,
   useCartHydrated,
   useCartStore,
@@ -155,13 +154,11 @@ export default function CartPage() {
           const lines = carts[market];
           const meta = marketMeta[market];
           const sellerName =
-            lines.length > 0 && productById[lines[0].productId]
-              ? sellerLabelOf(productById[lines[0].productId])
-              : null;
-          const subtotal = lines.reduce((total, line) => {
-            const product = productById[line.productId];
-            return total + (product ? product.price * line.qty : 0);
-          }, 0);
+            lines.length > 0 ? sellerLabelOf(lines[0].product) : null;
+          const subtotal = lines.reduce(
+            (total, line) => total + line.product.price * line.qty,
+            0,
+          );
           const cess = Math.round(subtotal * 0.015);
 
           return (
@@ -240,11 +237,10 @@ export default function CartPage() {
                     </div>
                   ) : (
                     lines.map((line) => {
-                      const product = productById[line.productId];
-                      if (!product) return null;
+                      const product = line.product;
                       return (
                         <article
-                          key={line.productId}
+                          key={line.product.id}
                           className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs transition hover:border-green-300"
                         >
                           <div className="flex items-start gap-3">
@@ -276,7 +272,7 @@ export default function CartPage() {
                                 </div>
                                 <button
                                   type="button"
-                                  onClick={() => remove(market, line.productId)}
+                                  onClick={() => remove(market, line.product.id)}
                                   className="flex size-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                                   aria-label={`Remove ${product.title}`}
                                 >
@@ -292,7 +288,7 @@ export default function CartPage() {
                                   quantity={line.qty}
                                   min={product.moq}
                                   onQuantityChange={(next) =>
-                                    setQty(market, line.productId, next)
+                                    setQty(market, line.product.id, next)
                                   }
                                 />
                               </div>
