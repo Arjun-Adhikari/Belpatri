@@ -63,6 +63,30 @@ export const ERROR_CATALOG = {
     status: 500,
     message: "Product could not be created",
   },
+  PRODUCT_NOT_FOUND: {
+    status: 404,
+    message: "Product not found",
+  },
+  INVALID_PRODUCT_INPUT: {
+    status: 400,
+    message: "Product input is invalid",
+  },
+  INVALID_BATCH: {
+    status: 400,
+    message: "Batch must contain between 1 and 50 items",
+  },
+  INVALID_OWNER: {
+    status: 400,
+    message: "A verified store or farmer is required for this market",
+  },
+  INVALID_LISTING_QUERY: {
+    status: 400,
+    message: "Listing query parameters are invalid",
+  },
+  STORE_NOT_FOUND: {
+    status: 404,
+    message: "Store not found",
+  },
 } as const satisfies Record<string, { status: number; message: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

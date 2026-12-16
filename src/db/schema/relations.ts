@@ -31,6 +31,7 @@ export const businessesRelations = relations(businesses, ({ one, many }) => ({
 export const productsRelations = relations(products, ({ one }) => ({
   farmer: one(farmers, { fields: [products.farmerId], references: [farmers.id] }),
   business: one(businesses, { fields: [products.businessId], references: [businesses.id] }),
+  creator: one(users, { fields: [products.createdBy], references: [users.id] }),
 }));
 
 export const verificationDocumentsRelations = relations(verificationDocuments, ({ one }) => ({

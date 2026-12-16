@@ -29,6 +29,7 @@ export const productUnitEnum = pgEnum("product_unit", [
   "kg",
   "g",
   "lb",
+  "quintal",
   "piece",
   "dozen",
   "crate",
@@ -43,3 +44,5 @@ export const productStatusEnum = pgEnum("product_status", [
   "out_of_stock",
   "archived",
 ]);
+
+export const productMarketEnum = pgEnum("product_market", ["managed", "vendor", "farmer"]);

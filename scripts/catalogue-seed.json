@@ -1,0 +1,468 @@
+{
+  "managedDesk": {
+    "name": "Belpatri Managed Sourcing Desk",
+    "slug": "belpatri-managed-sourcing-desk",
+    "type": "wholesaler",
+    "description": "Belpatri's own managed aggregation desk. Lots are sourced across certified trade yards, quality-tested, escrow protected and cold dispatched.",
+    "region": "Bagmati, Nepal",
+    "address": "Kathmandu Aggregation Yard"
+  },
+  "vendors": [
+    {
+      "key": "v-sahyadri",
+      "slug": "himalayan-spice-and-dry-fruit-hub",
+      "name": "Himalayan Spice & Dry Fruit Hub",
+      "type": "wholesaler",
+      "description": "Himalayan Spice & Dry Fruit Hub is a licensed merchant network specialising in whole spices, dry fruits, turmeric & chilli. Lots are quality-checked, escrow protected and dispatched with a signed gate pass.",
+      "address": "Kalimati Spice Terminal, Stall 14, Kathmandu",
+      "region": "Kathmandu",
+      "licenseNo": "LIC-4412/BAG",
+      "leadTime": "Same Day Packing",
+      "minOrder": "रू 5,000"
+    },
+    {
+      "key": "v-mahaagri",
+      "slug": "gandaki-grain-traders",
+      "name": "Gandaki Grain Traders",
+      "type": "wholesaler",
+      "description": "Gandaki Grain Traders is a licensed merchant network specialising in basmati lots, milling wheat and export pulses. Lots are quality-checked, escrow protected and dispatched with a signed gate pass.",
+      "address": "Yard 7, Bharatpur Trade Yard, Chitwan",
+      "region": "Chitwan",
+      "licenseNo": "LIC-1198/BAG",
+      "leadTime": "24h Weighing",
+      "minOrder": "रू 10,000"
+    },
+    {
+      "key": "v-deccan",
+      "slug": "annapurna-organic-cold-storage",
+      "name": "Annapurna Organic Cold Storage",
+      "type": "wholesaler",
+      "description": "Annapurna Organic Cold Storage is a licensed merchant network specialising in cold-pressed oils, bio millets and jaggery blocks. Lots are quality-checked, escrow protected and dispatched with a signed gate pass.",
+      "address": "Cold Silo 2, Pokhara Trade Yard, Kaski",
+      "region": "Kaski",
+      "licenseNo": "LIC-8830/GAN",
+      "leadTime": "Temperature-Controlled",
+      "minOrder": "रू 3,500"
+    },
+    {
+      "key": "v-konkan",
+      "slug": "koshi-agro-produce-co-op",
+      "name": "Koshi Agro Produce Co-op",
+      "type": "wholesaler",
+      "description": "Koshi Agro Produce Co-op is a licensed merchant network specialising in cashew w320, black pepper and desi coconut oil. Lots are quality-checked, escrow protected and dispatched with a signed gate pass.",
+      "address": "Shop 29, Biratnagar Agro Exchange, Morang",
+      "region": "Morang",
+      "licenseNo": "LIC-6510/KOS",
+      "leadTime": "Certified Origin",
+      "minOrder": "रू 4,000"
+    }
+  ],
+  "farmers": [
+    {
+      "key": "f-khadka",
+      "personName": "Ramesh Khadka",
+      "farmName": "Khadka Parivar Organic Farms",
+      "village": "Dhulikhel, Kavre (14 km)"
+    },
+    {
+      "key": "f-gurung",
+      "personName": "Sunita Gurung",
+      "farmName": "Gurung Natural Orchards",
+      "village": "Pokhara Rural, Kaski (28 km)"
+    },
+    {
+      "key": "f-rai",
+      "personName": "Bhola Rai",
+      "farmName": "Rai Agro Forestry Plots",
+      "village": "Ilam Hills (22 km)"
+    },
+    {
+      "key": "f-thapa",
+      "personName": "Tanka Bahadur Thapa",
+      "farmName": "Thapa Indigenous Gaushala",
+      "village": "Chitwan Rural (18 km)"
+    }
+  ],
+  "products": [
+    {
+      "key": "standard-sharbati-wheat",
+      "slug": "standard-sharbati-wheat",
+      "owner": {
+        "type": "business",
+        "key": "managed-desk"
+      },
+      "market": "managed",
+      "name": "Standard Sharbati Wheat",
+      "description": "Grade-A laboratory certified milling wheat. Zero weed seed contamination with guaranteed standard moisture.",
+      "category": "grains",
+      "unit": "quintal",
+      "price": "3200.00",
+      "quantityAvailable": "50",
+      "minOrderQuantity": "2",
+      "harvestBatch": "Nov 2024",
+      "moisture": "10.4%",
+      "shelfLife": "12 Months",
+      "origin": "Kathmandu Aggregation Yard"
+    },
+    {
+      "key": "sona-masoori-raw-rice",
+      "slug": "sona-masoori-raw-rice",
+      "owner": {
+        "type": "business",
+        "key": "managed-desk"
+      },
+      "market": "managed",
+      "name": "Sona Masoori Raw Rice",
+      "description": "Year-old aged rice grains. High grain elongation upon cooking with guaranteed pest-free warehouse storage.",
+      "category": "grains",
+      "unit": "quintal",
+      "price": "4250.00",
+      "quantityAvailable": "25",
+      "minOrderQuantity": "1",
+      "harvestBatch": "Oct 2024",
+      "moisture": "11.2%",
+      "shelfLife": "18 Months",
+      "origin": "Central Warehouse Silo #3"
+    },
+    {
+      "key": "ilam-curcumin-turmeric",
+      "slug": "ilam-curcumin-turmeric",
+      "owner": {
+        "type": "business",
+        "key": "managed-desk"
+      },
+      "market": "managed",
+      "name": "Ilam Curcumin Turmeric",
+      "description": "Lab verified curcumin content over 3.8%. Washed and polished root fingers ready for processing.",
+      "category": "spices",
+      "unit": "kg",
+      "price": "180.00",
+      "quantityAvailable": "625",
+      "minOrderQuantity": "25",
+      "harvestBatch": "Sep 2024",
+      "moisture": "9.1%",
+      "shelfLife": "24 Months",
+      "origin": "Kalimati Spice Testing Terminal"
+    },
+    {
+      "key": "thompson-seedless-grapes",
+      "slug": "thompson-seedless-grapes",
+      "owner": {
+        "type": "business",
+        "key": "managed-desk"
+      },
+      "market": "managed",
+      "name": "Thompson Seedless Grapes",
+      "description": "Export grade brix 18+ sugar levels. Maintained in continuous pre-cooling at 1.5°C.",
+      "category": "fruits",
+      "unit": "kg",
+      "price": "78.00",
+      "quantityAvailable": "2500",
+      "minOrderQuantity": "100",
+      "harvestBatch": "Fresh Picked",
+      "moisture": "N/A",
+      "shelfLife": "14 Days",
+      "origin": "Kavre Export Cluster Pre-Cooler"
+    },
+    {
+      "key": "guntur-teja-dry-chilli-stemless",
+      "slug": "guntur-teja-dry-chilli-stemless",
+      "owner": {
+        "type": "business",
+        "key": "v-sahyadri"
+      },
+      "market": "vendor",
+      "name": "Guntur Teja Dry Chilli (Stemless)",
+      "description": "Stemless hot dry chillies with certified capsaicin levels. Standard trade grade.",
+      "category": "spices",
+      "unit": "kg",
+      "price": "215.00",
+      "quantityAvailable": "750",
+      "minOrderQuantity": "30",
+      "harvestBatch": "Oct 2024",
+      "moisture": "8.5%",
+      "shelfLife": "12 Months",
+      "origin": "Kalimati Spice Terminal Stall 14"
+    },
+    {
+      "key": "unpolished-nizamabad-turmeric",
+      "slug": "unpolished-nizamabad-turmeric",
+      "owner": {
+        "type": "business",
+        "key": "v-sahyadri"
+      },
+      "market": "vendor",
+      "name": "Unpolished Terai Turmeric",
+      "description": "High aroma whole dried turmeric fingers without added dye or polish.",
+      "category": "spices",
+      "unit": "kg",
+      "price": "165.00",
+      "quantityAvailable": "1250",
+      "minOrderQuantity": "50",
+      "harvestBatch": "Nov 2024",
+      "moisture": "9.0%",
+      "shelfLife": "24 Months",
+      "origin": "Kalimati Spice Terminal Stall 14"
+    },
+    {
+      "key": "cumin-seeds-jeera-bold-machine-clean",
+      "slug": "cumin-seeds-jeera-bold-machine-clean",
+      "owner": {
+        "type": "business",
+        "key": "v-sahyadri"
+      },
+      "market": "vendor",
+      "name": "Cumin Seeds (Jeera Bold Machine Clean)",
+      "description": "Machine cleaned bold cumin seeds from the western terai with low volatile oil loss.",
+      "category": "spices",
+      "unit": "kg",
+      "price": "310.00",
+      "quantityAvailable": "500",
+      "minOrderQuantity": "20",
+      "harvestBatch": "Oct 2024",
+      "moisture": "8.2%",
+      "shelfLife": "18 Months",
+      "origin": "Kalimati Spice Terminal Stall 14"
+    },
+    {
+      "key": "premium-jumbo-green-raisins-kishmish",
+      "slug": "premium-jumbo-green-raisins-kishmish",
+      "owner": {
+        "type": "business",
+        "key": "v-sahyadri"
+      },
+      "market": "vendor",
+      "name": "Premium Jumbo Green Raisins (Kishmish)",
+      "description": "Long-cut tender green raisins naturally shade-dried in Kaski grape belts.",
+      "category": "fruits",
+      "unit": "kg",
+      "price": "240.00",
+      "quantityAvailable": "375",
+      "minOrderQuantity": "15",
+      "harvestBatch": "Sep 2024",
+      "moisture": "12%",
+      "shelfLife": "12 Months",
+      "origin": "Kalimati Spice Terminal Stall 14"
+    },
+    {
+      "key": "1121-traditional-xxl-basmati-rice",
+      "slug": "1121-traditional-xxl-basmati-rice",
+      "owner": {
+        "type": "business",
+        "key": "v-mahaagri"
+      },
+      "market": "vendor",
+      "name": "1121 Traditional XXL Basmati Rice",
+      "description": "Extra-long grain Basmati with 8.4mm average uncooked grain length.",
+      "category": "grains",
+      "unit": "quintal",
+      "price": "6800.00",
+      "quantityAvailable": "50",
+      "minOrderQuantity": "2",
+      "harvestBatch": "Nov 2023",
+      "moisture": "11.0%",
+      "shelfLife": "24 Months",
+      "origin": "Bharatpur Trade Yard 7"
+    },
+    {
+      "key": "polished-yellow-toor-dal-desi-fatka",
+      "slug": "polished-yellow-toor-dal-desi-fatka",
+      "owner": {
+        "type": "business",
+        "key": "v-mahaagri"
+      },
+      "market": "vendor",
+      "name": "Polished Yellow Toor Dal (Desi Fatka)",
+      "description": "Natural water-milled split yellow pigeon peas. High cooking yield.",
+      "category": "grains",
+      "unit": "kg",
+      "price": "156.00",
+      "quantityAvailable": "1250",
+      "minOrderQuantity": "50",
+      "harvestBatch": "Nov 2024",
+      "moisture": "10.0%",
+      "shelfLife": "9 Months",
+      "origin": "Bharatpur Trade Yard 7"
+    },
+    {
+      "key": "milling-lokwan-wheat-bold-grain",
+      "slug": "milling-lokwan-wheat-bold-grain",
+      "owner": {
+        "type": "business",
+        "key": "v-mahaagri"
+      },
+      "market": "vendor",
+      "name": "Milling Lokwan Wheat (Bold Grain)",
+      "description": "Lokwan heavy bold grain wheat suitable for commercial flour mills and chakki mills.",
+      "category": "grains",
+      "unit": "quintal",
+      "price": "2950.00",
+      "quantityAvailable": "75",
+      "minOrderQuantity": "3",
+      "harvestBatch": "Nov 2024",
+      "moisture": "10.5%",
+      "shelfLife": "12 Months",
+      "origin": "Bharatpur Trade Yard 7"
+    },
+    {
+      "key": "cold-pressed-raw-groundnut-oil",
+      "slug": "cold-pressed-raw-groundnut-oil",
+      "owner": {
+        "type": "business",
+        "key": "v-deccan"
+      },
+      "market": "vendor",
+      "name": "Cold-Pressed Raw Groundnut Oil",
+      "description": "Wood churned lakdi ghana unfiltered groundnut oil with aromatic roasting.",
+      "category": "dairy",
+      "unit": "litre",
+      "price": "195.00",
+      "quantityAvailable": "375",
+      "minOrderQuantity": "15",
+      "harvestBatch": "Nov 2024",
+      "moisture": "N/A",
+      "shelfLife": "9 Months",
+      "origin": "Pokhara Cold Silo 2"
+    },
+    {
+      "key": "deccan-pearl-foxtail-millet-kangni",
+      "slug": "deccan-pearl-foxtail-millet-kangni",
+      "owner": {
+        "type": "business",
+        "key": "v-deccan"
+      },
+      "market": "vendor",
+      "name": "Deccan Pearl Foxtail Millet (Kangni)",
+      "description": "Unpolished dietary-fiber rich foxtail millet from dryland farm collectives.",
+      "category": "grains",
+      "unit": "kg",
+      "price": "88.00",
+      "quantityAvailable": "625",
+      "minOrderQuantity": "25",
+      "harvestBatch": "Oct 2024",
+      "moisture": "9.8%",
+      "shelfLife": "12 Months",
+      "origin": "Pokhara Cold Silo 2"
+    },
+    {
+      "key": "w320-white-whole-cashew-kernels",
+      "slug": "w320-white-whole-cashew-kernels",
+      "owner": {
+        "type": "business",
+        "key": "v-konkan"
+      },
+      "market": "vendor",
+      "name": "W320 White Whole Cashew Kernels",
+      "description": "Even-sized whole white cashew nuts, steam peeled and nitrogen flushed.",
+      "category": "fruits",
+      "unit": "kg",
+      "price": "720.00",
+      "quantityAvailable": "250",
+      "minOrderQuantity": "10",
+      "harvestBatch": "Nov 2024",
+      "moisture": "5.0%",
+      "shelfLife": "12 Months",
+      "origin": "Biratnagar Agro Shop 29"
+    },
+    {
+      "key": "malabar-bold-black-pepper-tgseb",
+      "slug": "malabar-bold-black-pepper-tgseb",
+      "owner": {
+        "type": "business",
+        "key": "v-konkan"
+      },
+      "market": "vendor",
+      "name": "Malabar Bold Black Pepper (TGSEB)",
+      "description": "Large 4.75mm+ bold peppercorns rich in piperine content.",
+      "category": "spices",
+      "unit": "kg",
+      "price": "640.00",
+      "quantityAvailable": "375",
+      "minOrderQuantity": "15",
+      "harvestBatch": "Nov 2024",
+      "moisture": "10.1%",
+      "shelfLife": "24 Months",
+      "origin": "Biratnagar Agro Shop 29"
+    },
+    {
+      "key": "organic-kavre-red-onions",
+      "slug": "organic-kavre-red-onions",
+      "owner": {
+        "type": "farmer",
+        "key": "f-khadka"
+      },
+      "market": "farmer",
+      "name": "Organic Kavre Red Onions",
+      "description": "Chemical fertilizer-free red onions grown with Jeevamrut organic inputs. Dense rings and great storability.",
+      "category": "greens",
+      "unit": "kg",
+      "price": "38.00",
+      "quantityAvailable": "2500",
+      "minOrderQuantity": "100",
+      "harvestBatch": "Nov 12, 2024",
+      "moisture": "Standard Dry",
+      "shelfLife": "3 Months",
+      "origin": "Khadka Parivar Organic Farms"
+    },
+    {
+      "key": "fresh-farm-pomegranates-bhagwa",
+      "slug": "fresh-farm-pomegranates-bhagwa",
+      "owner": {
+        "type": "farmer",
+        "key": "f-gurung"
+      },
+      "market": "farmer",
+      "name": "Fresh Farm Pomegranates (Bhagwa)",
+      "description": "Glossy deep ruby Bhagwa variety with soft edible seeds. Direct harvest dispatched within 24 hours of plucking.",
+      "category": "fruits",
+      "unit": "kg",
+      "price": "110.00",
+      "quantityAvailable": "1250",
+      "minOrderQuantity": "50",
+      "harvestBatch": "Nov 14, 2024",
+      "moisture": "N/A",
+      "shelfLife": "20 Days",
+      "origin": "Gurung Natural Orchards"
+    },
+    {
+      "key": "farm-fresh-green-cardamom",
+      "slug": "farm-fresh-green-cardamom",
+      "owner": {
+        "type": "farmer",
+        "key": "f-rai"
+      },
+      "market": "farmer",
+      "name": "Farm Fresh Green Cardamom",
+      "description": "8mm+ super bold green pods. Sun dried with wood smoke curing technique for maximum essential oil retention.",
+      "category": "spices",
+      "unit": "kg",
+      "price": "1450.00",
+      "quantityAvailable": "125",
+      "minOrderQuantity": "5",
+      "harvestBatch": "Oct 2024",
+      "moisture": "8.8%",
+      "shelfLife": "18 Months",
+      "origin": "Rai Agro Forestry Plots"
+    },
+    {
+      "key": "a2-gir-cow-bilona-ghee",
+      "slug": "a2-gir-cow-bilona-ghee",
+      "owner": {
+        "type": "farmer",
+        "key": "f-thapa"
+      },
+      "market": "farmer",
+      "name": "A2 Gir Cow Bilona Ghee",
+      "description": "Prepared from curd of free-grazing Gir cows using Vedic clay-pot wood fire bilona churning.",
+      "category": "dairy",
+      "unit": "litre",
+      "price": "1200.00",
+      "quantityAvailable": "50",
+      "minOrderQuantity": "2",
+      "harvestBatch": "Fresh Batch",
+      "moisture": "0.2%",
+      "shelfLife": "12 Months",
+      "origin": "Thapa Indigenous Gaushala"
+    }
+  ]
+}

@@ -76,7 +76,12 @@ async function main() {
     .returning();
   const [vendor] = await db
     .insert(businesses)
-    .values({ userId: vendorUser.id, name: "Smoke Traders", type: "wholesaler" })
+    .values({
+      userId: vendorUser.id,
+      name: "Smoke Traders",
+      slug: "smoke-traders",
+      type: "wholesaler",
+    })
     .returning();
   if (!farmer || !vendor) throw new Error("could not create profiles");
 
@@ -153,6 +158,7 @@ async function main() {
     .values({
       name: "Shared Slug",
       slug: "shared-slug",
+      market: "farmer",
       unit: "kg",
       price: "10.00",
       farmerId: farmer.id,
@@ -163,6 +169,7 @@ async function main() {
     .values({
       name: "Shared Slug",
       slug: "shared-slug",
+      market: "vendor",
       unit: "kg",
       price: "10.00",
       businessId: vendor.id,
@@ -180,6 +187,7 @@ async function main() {
       db.insert(products).values({
         name: "Shared Slug Duplicate",
         slug: "shared-slug",
+        market: "farmer",
         unit: "kg",
         price: "10.00",
         farmerId: farmer.id,
@@ -208,6 +216,7 @@ async function main() {
       db.insert(products).values({
         name: "Both Owners",
         slug: "both-owners",
+        market: "farmer",
         unit: "kg",
         price: "10.00",
         farmerId: farmer.id,
@@ -223,6 +232,7 @@ async function main() {
       db.insert(products).values({
         name: "No Owner",
         slug: "no-owner",
+        market: "vendor",
         unit: "kg",
         price: "10.00",
       }),
@@ -236,6 +246,7 @@ async function main() {
       db.insert(products).values({
         name: "Negative Price",
         slug: "negative-price",
+        market: "farmer",
         unit: "kg",
         price: "-1.00",
         farmerId: farmer.id,
@@ -250,6 +261,7 @@ async function main() {
       db.insert(products).values({
         name: "Negative Qty",
         slug: "negative-qty",
+        market: "farmer",
         unit: "kg",
         price: "1.00",
         quantityAvailable: "-5",

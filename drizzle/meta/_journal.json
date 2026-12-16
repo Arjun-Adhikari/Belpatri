@@ -36,6 +36,13 @@
       "when": 1796995247449,
       "tag": "0004_drop_is_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797420152573,
+      "tag": "0005_product_listing_fields",
+      "breakpoints": true
     }
   ]
 }
