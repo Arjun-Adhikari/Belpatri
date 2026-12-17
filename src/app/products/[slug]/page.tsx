@@ -111,7 +111,7 @@ export default async function ProductPage({
     { label: "Moisture Content", value: product.moisture, icon: Droplets },
     { label: "Shelf Life", value: product.shelf, icon: PackageCheck },
     { label: "Origin Yard", value: product.origin, icon: Warehouse },
-  ];
+  ].filter((spec) => spec.value !== "\u2014");
 
   return (
     <Container className="space-y-8 pt-5 pb-12">

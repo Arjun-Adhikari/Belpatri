@@ -46,8 +46,6 @@ export type ListingItemValues = {
   price: string;
   quantityAvailable: string;
   minOrderQuantity: string;
-  harvestBatch: string;
-  moisture: string;
   shelfLife: string;
   origin: string;
 };
@@ -60,8 +58,6 @@ export const emptyListingItem = (): ListingItemValues => ({
   price: "",
   quantityAvailable: "",
   minOrderQuantity: "1",
-  harvestBatch: "",
-  moisture: "",
   shelfLife: "",
   origin: "",
 });
@@ -122,8 +118,8 @@ export function toApiItem(values: ListingItemValues): ListingApiItem {
     price: values.price.trim(),
     quantityAvailable: values.quantityAvailable.trim() || "0",
     minOrderQuantity: values.minOrderQuantity.trim(),
-    harvestBatch: blankToNull(values.harvestBatch),
-    moisture: blankToNull(values.moisture),
+    harvestBatch: null,
+    moisture: null,
     shelfLife: blankToNull(values.shelfLife),
     origin: blankToNull(values.origin),
   };
@@ -145,8 +141,6 @@ export function dtoToValues(dto: ListingDto): ListingItemValues {
     price: dto.price,
     quantityAvailable: dto.quantityAvailable,
     minOrderQuantity: dto.minOrderQuantity,
-    harvestBatch: dto.harvestBatch ?? "",
-    moisture: dto.moisture ?? "",
     shelfLife: dto.shelfLife ?? "",
     origin: dto.origin ?? "",
   };

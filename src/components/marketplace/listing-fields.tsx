@@ -196,26 +196,6 @@ export function ListingFields({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="listing-harvest">Harvest batch</Label>
-          <Input
-            id="listing-harvest"
-            value={values.harvestBatch}
-            onChange={(event) => onChange({ harvestBatch: event.target.value })}
-            placeholder="Nov 2024"
-            disabled={disabled}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="listing-moisture">Moisture content</Label>
-          <Input
-            id="listing-moisture"
-            value={values.moisture}
-            onChange={(event) => onChange({ moisture: event.target.value })}
-            placeholder="10.4%"
-            disabled={disabled}
-          />
-        </div>
-        <div className="space-y-1.5">
           <Label htmlFor="listing-shelf">Shelf life</Label>
           <Input
             id="listing-shelf"
