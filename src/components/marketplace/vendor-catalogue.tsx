@@ -2,8 +2,12 @@
 
 import { useMemo, useState } from "react";
 
+import {
+  BulkDeleteBar,
+  BulkDeleteProvider,
+} from "@/components/marketplace/bulk-delete";
 import { ListingUpload } from "@/components/marketplace/listing-upload";
-import { ProductGrid } from "@/components/marketplace/product-grid";
+import { SelectableProductGrid } from "@/components/marketplace/selectable-product-grid";
 import { categories } from "@/lib/data";
 import { categoryIcons } from "@/lib/icons";
 import type { Product } from "@/lib/types";
@@ -58,48 +62,51 @@ export function VendorCatalogue({
       : (groups.find((group) => group.id === active)?.label ?? "Category");
 
   return (
-    <div className="space-y-4">
-      <ListingUpload
-        market="vendor"
-        lockedOwner={{ id: vendorId, name: vendorName }}
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[13px] font-semibold tracking-wider text-slate-400 uppercase">
-          Shop by category
-        </span>
-        <span className="text-xs font-medium text-slate-500">
-          {visible.length} {visible.length === 1 ? "item" : "items"} in{" "}
-          {activeLabel.toLowerCase()}
-        </span>
-      </div>
-
-      <div className="scrollbar-none flex items-center gap-2 overflow-x-auto pb-1">
-        <CategoryButton
-          active={active === "all"}
-          onClick={() => setActive("all")}
-          label="All categories"
-          count={products.length}
-          icon={categoryIcons.all}
+    <BulkDeleteProvider items={visible}>
+      <div className="space-y-4">
+        <ListingUpload
+          market="vendor"
+          lockedOwner={{ id: vendorId, name: vendorName }}
         />
-        {groups.map((group) => (
-          <CategoryButton
-            key={group.id}
-            active={active === group.id}
-            onClick={() => setActive(group.id)}
-            label={group.label}
-            count={group.count}
-            icon={categoryIcons[group.icon] ?? categoryIcons.grid}
-          />
-        ))}
-      </div>
 
-      <ProductGrid
-        items={visible}
-        resetHref={`/vendors/${vendorSlug}`}
-        denseOnMobile
-      />
-    </div>
+        <BulkDeleteBar />
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[13px] font-semibold tracking-wider text-slate-400 uppercase">
+            Shop by category
+          </span>
+          <span className="text-xs font-medium text-slate-500">
+            {visible.length} {visible.length === 1 ? "item" : "items"} in{" "}
+            {activeLabel.toLowerCase()}
+          </span>
+        </div>
+
+        <div className="scrollbar-none flex items-center gap-2 overflow-x-auto pb-1">
+          <CategoryButton
+            active={active === "all"}
+            onClick={() => setActive("all")}
+            label="All categories"
+            count={products.length}
+            icon={categoryIcons.all}
+          />
+          {groups.map((group) => (
+            <CategoryButton
+              key={group.id}
+              active={active === group.id}
+              onClick={() => setActive(group.id)}
+              label={group.label}
+              count={group.count}
+              icon={categoryIcons[group.icon] ?? categoryIcons.grid}
+            />
+          ))}
+        </div>
+
+        <SelectableProductGrid
+          resetHref={`/vendors/${vendorSlug}`}
+          denseOnMobile
+        />
+      </div>
+    </BulkDeleteProvider>
   );
 }
 

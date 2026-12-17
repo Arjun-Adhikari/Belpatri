@@ -8,11 +8,15 @@ import {
 } from "lucide-react";
 
 import { Container } from "@/components/layout/container";
+import {
+  BulkDeleteBar,
+  BulkDeleteProvider,
+} from "@/components/marketplace/bulk-delete";
 import { CategoryPills } from "@/components/marketplace/category-pills";
 import { ListingUpload } from "@/components/marketplace/listing-upload";
 import { MarketHero } from "@/components/marketplace/market-hero";
 import { MarketTabs } from "@/components/marketplace/market-tabs";
-import { ProductGrid } from "@/components/marketplace/product-grid";
+import { SelectableProductGrid } from "@/components/marketplace/selectable-product-grid";
 import { SortSelect } from "@/components/marketplace/sort-select";
 import { VendorCard } from "@/components/marketplace/vendor-card";
 import {
@@ -145,8 +149,10 @@ export default async function HomePage({
           </div>
         </section>
       ) : (
-        <>
+        <BulkDeleteProvider items={listings}>
           <ListingUpload market={market} />
+
+          <BulkDeleteBar />
 
           <CategoryPills market={market} active={category} q={query || undefined} />
 
@@ -160,9 +166,9 @@ export default async function HomePage({
               <SortSelect />
             </div>
 
-            <ProductGrid items={listings} resetHref={resetHref} denseOnMobile />
+            <SelectableProductGrid resetHref={resetHref} denseOnMobile />
           </section>
-        </>
+        </BulkDeleteProvider>
       )}
     </Container>
   );
