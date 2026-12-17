@@ -119,6 +119,11 @@ export const sellerListQuerySchema = z.object({
 
 export const idParamSchema = z.uuid();
 
+/** Permanent bulk delete payload. Capped by the same batch limit as uploads. */
+export const bulkDeleteSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(MAX_BATCH_SIZE),
+});
+
 export const slugParamSchema = z.string().trim().min(1).max(200);
 
 export const storeQuerySchema = z.object({
@@ -148,6 +153,7 @@ export function parseBatchInput(data: unknown): CreateBatchBody {
 export type CreateListingBody = z.infer<typeof createListingSchema>;
 export type CreateBatchBody = z.infer<typeof createBatchSchema>;
 export type UpdateListingBody = z.infer<typeof updateListingSchema>;
+export type BulkDeleteBody = z.infer<typeof bulkDeleteSchema>;
 export type ListQuery = z.infer<typeof listQuerySchema>;
 export type SellerListQuery = z.infer<typeof sellerListQuerySchema>;
 

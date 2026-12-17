@@ -12,6 +12,7 @@ import {
   archiveListingHandler,
   createListingBatchHandler,
   createListingHandler,
+  deleteListingsBatchHandler,
   sellerProductsHandler,
   updateListingHandler,
 } from "./products.ts";
@@ -41,6 +42,7 @@ export function createV1Router(authenticate: ReturnType<typeof createAuthenticat
   router.get("/seller/products", sellerProductsHandler);
   router.post("/products", createListingHandler);
   router.post("/products/batch", createListingBatchHandler);
+  router.post("/products/batch-delete", deleteListingsBatchHandler);
   router.patch("/products/:id", updateListingHandler);
   router.delete("/products/:id", archiveListingHandler);
 

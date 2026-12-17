@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { AppError } from "../src/errors.ts";
 import { requireListingActor } from "../src/services/listing-policy.ts";
 import {
+  bulkDeleteSchema,
   createBatchSchema,
   createItemSchema,
   createListingSchema,
@@ -123,6 +124,24 @@ describe("product validation", () => {
     expectCode(
       () => parseInput(listQuerySchema, { limit: "500" }, "INVALID_LISTING_QUERY"),
       "INVALID_LISTING_QUERY",
+    );
+  });
+
+  it("validates bulk delete ids and caps the batch size", () => {
+    const id = "03e6c128-6600-44ec-9441-bb0da13b5c4a";
+    const parsed = parseInput(bulkDeleteSchema, { ids: [id] });
+    assert.deepEqual(parsed.ids, [id]);
+    expectCode(() => parseInput(bulkDeleteSchema, { ids: [] }), "INVALID_PRODUCT_INPUT");
+    expectCode(
+      () => parseInput(bulkDeleteSchema, { ids: ["not-a-uuid"] }),
+      "INVALID_PRODUCT_INPUT",
+    );
+    expectCode(
+      () =>
+        parseInput(bulkDeleteSchema, {
+          ids: Array.from({ length: MAX_BATCH_SIZE + 1 }, () => id),
+        }),
+      "INVALID_PRODUCT_INPUT",
     );
   });
 });

@@ -401,6 +401,17 @@ export async function getListingAccessInfo(
   return row;
 }
 
+/** Batch variant of `getListingAccessInfo`; unknown ids are simply absent. */
+export async function getListingAccessInfos(
+  ids: string[],
+): Promise<Array<{ id: string; createdBy: string | null }>> {
+  if (ids.length === 0) return [];
+  return db
+    .select({ id: products.id, createdBy: products.createdBy })
+    .from(products)
+    .where(inArray(products.id, ids));
+}
+
 /** Updates editable fields. `slug`, owner, market and archived state are fixed here. */
 export async function updateListing(id: string, patch: UpdateListingInput): Promise<ListingDto> {
   const set: Partial<NewProduct> = { updatedAt: new Date() };
@@ -462,6 +473,16 @@ export async function archiveListing(id: string): Promise<ListingDto> {
     throw new AppError("PRODUCT_NOT_FOUND");
   }
   return toListingDto(row);
+}
+
+/** Permanent delete: removes the rows entirely. Returns only the ids that existed. */
+export async function deleteListings(ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .delete(products)
+    .where(inArray(products.id, ids))
+    .returning({ id: products.id });
+  return rows.map((row) => row.id);
 }
 
 /** Public product page lookup. Non-active listings are invisible here. */

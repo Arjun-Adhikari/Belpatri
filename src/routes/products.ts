@@ -9,11 +9,14 @@ import {
   archiveListing,
   createListing,
   createListingsBatch,
+  deleteListings,
   getListingAccessInfo,
+  getListingAccessInfos,
   listSellerListings,
   updateListing,
 } from "../services/products.ts";
 import {
+  bulkDeleteSchema,
   createListingSchema,
   idParamSchema,
   parseBatchInput,
@@ -80,4 +83,22 @@ export async function archiveListingHandler(req: Request, res: Response): Promis
   assertCanMutateListing(actor, access);
   const product = await archiveListing(id);
   res.json(product);
+}
+
+/**
+ * Permanent bulk delete used by the catalogue's Select-to-delete bar.
+ * Every id goes through the same mutation policy as single updates, so future
+ * ownership rules only need to change `listing-policy.ts`.
+ */
+export async function deleteListingsBatchHandler(req: Request, res: Response): Promise<void> {
+  const actor = requireListingActor(req);
+  const body = parseInput(bulkDeleteSchema, req.body);
+
+  const rows = await getListingAccessInfos(body.ids);
+  for (const row of rows) {
+    assertCanMutateListing(actor, row);
+  }
+
+  const deletedIds = await deleteListings(rows.map((row) => row.id));
+  res.json({ deletedIds, count: deletedIds.length });
 }

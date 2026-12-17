@@ -19,6 +19,9 @@ export type ListingActor = {
  *     chosen market (managed stays operator/admin-only);
  *   - update/archive: the actor must own the listing row or be an admin.
  */
+// TODO(phase-2): enforce ownership/role rules here (see
+// docs/future/listing-ownership-permissions.md) — create/update/archive and
+// POST /products/batch-delete all route through this module.
 export function requireListingActor(req: Request): ListingActor {
   const user = req.currentUser;
   if (!user) {
