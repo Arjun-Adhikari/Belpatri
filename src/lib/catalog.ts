@@ -25,8 +25,6 @@ export type ListingDto = {
   currency: string;
   quantityAvailable: string;
   minOrderQuantity: string;
-  harvestBatch: string | null;
-  moisture: string | null;
   shelfLife: string | null;
   origin: string | null;
   imageUrl: string | null;
@@ -136,8 +134,6 @@ export function adaptProduct(dto: ListingDto): Product {
     stock,
     ...(dto.imageUrl ? { image: dto.imageUrl } : {}),
     imageAlt: `${dto.name}${dto.origin ? ` from ${dto.origin}` : ""}`,
-    harvest: dto.harvestBatch ?? "—",
-    moisture: dto.moisture ?? "—",
     shelf: dto.shelfLife ?? "—",
     origin: dto.origin ?? location ?? "Nepal",
     ...(location ? { location } : {}),

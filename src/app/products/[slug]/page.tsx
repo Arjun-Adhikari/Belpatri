@@ -4,8 +4,6 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   BadgeCheck,
-  CalendarDays,
-  Droplets,
   MapPin,
   PackageCheck,
   ShieldCheck,
@@ -107,11 +105,9 @@ export default async function ProductPage({
       : initialsOf(supplierName) || (product.market === "vendor" ? "VS" : "FD");
 
   const specs = [
-    { label: "Harvest Batch", value: product.harvest, icon: CalendarDays },
-    { label: "Moisture Content", value: product.moisture, icon: Droplets },
     { label: "Shelf Life", value: product.shelf, icon: PackageCheck },
     { label: "Origin Yard", value: product.origin, icon: Warehouse },
-  ].filter((spec) => spec.value !== "\u2014");
+  ].filter((spec) => spec.value !== "—");
 
   return (
     <Container className="space-y-8 pt-5 pb-12">
@@ -315,7 +311,7 @@ export default async function ProductPage({
             {[
               "Payment held in Belpatri Escrow until unloading signoff.",
               "Weighbridge slip and gate pass issued for every lot.",
-              "Moisture and purity retested at the destination hub.",
+              "Purity and grade are retested at the destination hub.",
               "Cold-chain logistics included for all verified lots.",
             ].map((term) => (
               <li key={term} className="flex items-start gap-2">

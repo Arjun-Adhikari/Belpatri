@@ -162,8 +162,6 @@ export function ListingsView() {
       currency: "NPR",
       quantityAvailable: "0",
       minOrderQuantity: "1",
-      harvestBatch: null,
-      moisture: null,
       shelfLife: null,
       origin: null,
       imageUrl: null,

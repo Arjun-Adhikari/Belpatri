@@ -97,8 +97,6 @@ export type ListingApiItem = {
   price: string;
   quantityAvailable: string;
   minOrderQuantity: string;
-  harvestBatch: string | null;
-  moisture: string | null;
   shelfLife: string | null;
   origin: string | null;
 };
@@ -118,8 +116,6 @@ export function toApiItem(values: ListingItemValues): ListingApiItem {
     price: values.price.trim(),
     quantityAvailable: values.quantityAvailable.trim() || "0",
     minOrderQuantity: values.minOrderQuantity.trim(),
-    harvestBatch: null,
-    moisture: null,
     shelfLife: blankToNull(values.shelfLife),
     origin: blankToNull(values.origin),
   };

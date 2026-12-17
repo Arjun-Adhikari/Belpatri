@@ -47,8 +47,6 @@ export interface Product {
   stock: boolean;
   image?: string;
   imageAlt: string;
-  harvest: string;
-  moisture: string;
   shelf: string;
   origin: string;
   location?: string;
