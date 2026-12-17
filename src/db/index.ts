@@ -9,7 +9,9 @@ export const pool = new Pool({
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,
-  options: "-c statement_timeout=10000",
+  // Neon's PgBouncer pool rejects `options: "-c statement_timeout=..."` as an
+  // unsupported startup parameter. Enforce the query guard client-side instead.
+  query_timeout: 10_000,
 });
 
 pool.on("error", (err) => {
