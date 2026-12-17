@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -44,6 +45,8 @@ export default async function VendorStorePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const { userId } = await auth();
+  const signedIn = Boolean(userId);
 
   let catalogue: Awaited<ReturnType<typeof getStoreCatalogue>>;
   try {
@@ -184,6 +187,7 @@ export default async function VendorStorePage({
           vendorSlug={vendor.slug}
           vendorId={vendor.id}
           vendorName={vendor.name}
+          signedIn={signedIn}
         />
       </section>
 

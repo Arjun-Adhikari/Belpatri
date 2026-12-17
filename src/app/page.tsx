@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { auth } from "@clerk/nextjs/server";
 import {
   ArrowRight,
   Clock3,
@@ -36,6 +37,8 @@ export default async function HomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
+  const { userId } = await auth();
+  const signedIn = Boolean(userId);
   const marketParam = typeof params.market === "string" ? params.market : "managed";
   const market: MarketId = validMarkets.includes(marketParam as MarketId)
     ? (marketParam as MarketId)
@@ -152,7 +155,7 @@ export default async function HomePage({
         <BulkDeleteProvider items={listings}>
           <ListingUpload market={market} />
 
-          <BulkDeleteBar />
+          <BulkDeleteBar signedIn={signedIn} />
 
           <CategoryPills market={market} active={category} q={query || undefined} />
 

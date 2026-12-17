@@ -13,7 +13,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { ListChecks, Loader2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { useAuthState } from "@/components/auth/use-auth-state";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -76,6 +75,8 @@ function redirectToSignIn(
  * are selectable without touching the bar, animation, or dialog.
  * TODO(phase-2): feed `deletableIds` from listing ownership capabilities
  * (see docs/future/listing-ownership-permissions.md).
+ * `BulkDeleteBar` is only rendered when the server confirms a signed-in
+ * viewer (see HomePage and VendorStorePage), so no client auth check is needed.
  */
 export function BulkDeleteProvider({
   items,
@@ -380,25 +381,13 @@ export function BulkDeleteProvider({
 }
 
 /** Slim control row that sits directly below the upload panel. */
-export function BulkDeleteBar() {
+export function BulkDeleteBar({ signedIn }: { signedIn: boolean }) {
   const { mode, pending, visibleItems, selectedIds, allSelected, enter, cancel, selectAll, clearSelection, requestDelete } =
     useBulkDelete();
-  const { loaded, signedIn } = useAuthState();
-  const router = useRouter();
-  const pathname = usePathname();
 
-  if (visibleItems.length === 0) return null;
+  if (!signedIn || visibleItems.length === 0) return null;
 
   const count = selectedIds.size;
-
-  const handleStart = () => {
-    if (!loaded) return;
-    if (!signedIn) {
-      redirectToSignIn(router, pathname);
-      return;
-    }
-    enter();
-  };
 
   return (
     <div
@@ -418,7 +407,7 @@ export function BulkDeleteBar() {
               ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               : "border-slate-200 bg-white text-slate-700 hover:border-red-300 hover:text-red-700",
           )}
-          onClick={mode ? cancel : handleStart}
+          onClick={mode ? cancel : enter}
           disabled={pending}
         >
           {mode ? (

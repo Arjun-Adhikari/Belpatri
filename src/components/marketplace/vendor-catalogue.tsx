@@ -25,11 +25,13 @@ export function VendorCatalogue({
   vendorSlug,
   vendorId,
   vendorName,
+  signedIn,
 }: {
   products: Product[];
   vendorSlug: string;
   vendorId: string;
   vendorName: string;
+  signedIn: boolean;
 }) {
   const groups = useMemo(() => {
     const map = new Map<string, Group>();
@@ -69,7 +71,7 @@ export function VendorCatalogue({
           lockedOwner={{ id: vendorId, name: vendorName }}
         />
 
-        <BulkDeleteBar />
+        <BulkDeleteBar signedIn={signedIn} />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[13px] font-semibold tracking-wider text-slate-400 uppercase">
