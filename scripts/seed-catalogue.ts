@@ -49,8 +49,6 @@ type SeedProduct = {
   price: string;
   quantityAvailable: string;
   minOrderQuantity: string;
-  harvestBatch: string;
-  moisture: string;
   shelfLife: string;
   origin: string;
 };
@@ -175,8 +173,6 @@ async function ensureProduct(
     currency: "NPR",
     quantityAvailable: product.quantityAvailable,
     minOrderQuantity: product.minOrderQuantity,
-    harvestBatch: product.harvestBatch,
-    moisture: product.moisture,
     shelfLife: product.shelfLife,
     origin: product.origin,
     imageUrl: null,

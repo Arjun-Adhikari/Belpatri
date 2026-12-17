@@ -32,8 +32,6 @@ export const products = pgTable(
     minOrderQuantity: numeric("min_order_quantity", { precision: 12, scale: 3 })
       .notNull()
       .default("0"),
-    harvestBatch: text("harvest_batch"),
-    moisture: text("moisture"),
     shelfLife: text("shelf_life"),
     origin: text("origin"),
     imageUrl: text("image_url"),

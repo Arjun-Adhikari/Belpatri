@@ -43,6 +43,13 @@
       "when": 1797420152573,
       "tag": "0005_product_listing_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797510487919,
+      "tag": "0006_slow_vance_astro",
+      "breakpoints": true
     }
   ]
 }

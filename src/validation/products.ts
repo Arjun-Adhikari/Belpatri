@@ -51,8 +51,6 @@ const listingFields = {
   price: decimalInput(MONEY_PATTERN, "price"),
   quantityAvailable: decimalInput(QUANTITY_PATTERN, "quantityAvailable"),
   minOrderQuantity: decimalInput(QUANTITY_PATTERN, "minOrderQuantity"),
-  harvestBatch: nullableText(120),
-  moisture: nullableText(60),
   shelfLife: nullableText(60),
   origin: nullableText(160),
 };
@@ -66,8 +64,6 @@ export const createItemSchema = z.object({
   price: listingFields.price,
   quantityAvailable: listingFields.quantityAvailable.optional(),
   minOrderQuantity: listingFields.minOrderQuantity.optional(),
-  harvestBatch: listingFields.harvestBatch.optional(),
-  moisture: listingFields.moisture.optional(),
   shelfLife: listingFields.shelfLife.optional(),
   origin: listingFields.origin.optional(),
 });
@@ -100,8 +96,6 @@ export const updateListingSchema = z
     price: listingFields.price.optional(),
     quantityAvailable: listingFields.quantityAvailable.optional(),
     minOrderQuantity: listingFields.minOrderQuantity.optional(),
-    harvestBatch: listingFields.harvestBatch.optional(),
-    moisture: listingFields.moisture.optional(),
     shelfLife: listingFields.shelfLife.optional(),
     origin: listingFields.origin.optional(),
     status: statusSchema.optional(),

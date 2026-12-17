@@ -180,8 +180,6 @@ export type ListingItemInput = {
   price: string;
   quantityAvailable?: string | undefined;
   minOrderQuantity?: string | undefined;
-  harvestBatch?: string | null | undefined;
-  moisture?: string | null | undefined;
   shelfLife?: string | null | undefined;
   origin?: string | null | undefined;
 };
@@ -194,8 +192,6 @@ export type UpdateListingInput = {
   price?: string | undefined;
   quantityAvailable?: string | undefined;
   minOrderQuantity?: string | undefined;
-  harvestBatch?: string | null | undefined;
-  moisture?: string | null | undefined;
   shelfLife?: string | null | undefined;
   origin?: string | null | undefined;
   status?: "draft" | "active" | "out_of_stock" | undefined;
@@ -249,8 +245,6 @@ export function toListingDto(row: ListingRow) {
     currency: row.currency,
     quantityAvailable: row.quantityAvailable,
     minOrderQuantity: row.minOrderQuantity,
-    harvestBatch: row.harvestBatch,
-    moisture: row.moisture,
     shelfLife: row.shelfLife,
     origin: row.origin,
     imageUrl: row.imageUrl,
@@ -317,8 +311,6 @@ function buildListingValues(params: {
     currency: "NPR",
     quantityAvailable: quantity,
     minOrderQuantity: minOrder,
-    harvestBatch: input.harvestBatch ?? null,
-    moisture: input.moisture ?? null,
     shelfLife: input.shelfLife ?? null,
     origin: input.origin ?? null,
     imageUrl: null,
@@ -434,8 +426,6 @@ export async function updateListing(id: string, patch: UpdateListingInput): Prom
     assertQuantity(patch.minOrderQuantity);
     set.minOrderQuantity = patch.minOrderQuantity;
   }
-  if (patch.harvestBatch !== undefined) set.harvestBatch = patch.harvestBatch;
-  if (patch.moisture !== undefined) set.moisture = patch.moisture;
   if (patch.shelfLife !== undefined) set.shelfLife = patch.shelfLife;
   if (patch.origin !== undefined) set.origin = patch.origin;
   if (patch.status !== undefined) set.status = patch.status;

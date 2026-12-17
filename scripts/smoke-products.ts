@@ -86,8 +86,6 @@ const item = (name: string) => ({
   price: "180.50",
   quantityAvailable: "100",
   minOrderQuantity: "10",
-  harvestBatch: "BATCH-1",
-  moisture: "12%",
   shelfLife: "12 months",
   origin: "Ilam",
 });

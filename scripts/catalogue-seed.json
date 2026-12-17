@@ -99,8 +99,6 @@
       "price": "3200.00",
       "quantityAvailable": "50",
       "minOrderQuantity": "2",
-      "harvestBatch": "Nov 2024",
-      "moisture": "10.4%",
       "shelfLife": "12 Months",
       "origin": "Kathmandu Aggregation Yard"
     },
@@ -119,8 +117,6 @@
       "price": "4250.00",
       "quantityAvailable": "25",
       "minOrderQuantity": "1",
-      "harvestBatch": "Oct 2024",
-      "moisture": "11.2%",
       "shelfLife": "18 Months",
       "origin": "Central Warehouse Silo #3"
     },
@@ -139,8 +135,6 @@
       "price": "180.00",
       "quantityAvailable": "625",
       "minOrderQuantity": "25",
-      "harvestBatch": "Sep 2024",
-      "moisture": "9.1%",
       "shelfLife": "24 Months",
       "origin": "Kalimati Spice Testing Terminal"
     },
@@ -159,8 +153,6 @@
       "price": "78.00",
       "quantityAvailable": "2500",
       "minOrderQuantity": "100",
-      "harvestBatch": "Fresh Picked",
-      "moisture": "N/A",
       "shelfLife": "14 Days",
       "origin": "Kavre Export Cluster Pre-Cooler"
     },
@@ -179,8 +171,6 @@
       "price": "215.00",
       "quantityAvailable": "750",
       "minOrderQuantity": "30",
-      "harvestBatch": "Oct 2024",
-      "moisture": "8.5%",
       "shelfLife": "12 Months",
       "origin": "Kalimati Spice Terminal Stall 14"
     },
@@ -199,8 +189,6 @@
       "price": "165.00",
       "quantityAvailable": "1250",
       "minOrderQuantity": "50",
-      "harvestBatch": "Nov 2024",
-      "moisture": "9.0%",
       "shelfLife": "24 Months",
       "origin": "Kalimati Spice Terminal Stall 14"
     },
@@ -219,8 +207,6 @@
       "price": "310.00",
       "quantityAvailable": "500",
       "minOrderQuantity": "20",
-      "harvestBatch": "Oct 2024",
-      "moisture": "8.2%",
       "shelfLife": "18 Months",
       "origin": "Kalimati Spice Terminal Stall 14"
     },
@@ -239,8 +225,6 @@
       "price": "240.00",
       "quantityAvailable": "375",
       "minOrderQuantity": "15",
-      "harvestBatch": "Sep 2024",
-      "moisture": "12%",
       "shelfLife": "12 Months",
       "origin": "Kalimati Spice Terminal Stall 14"
     },
@@ -259,8 +243,6 @@
       "price": "6800.00",
       "quantityAvailable": "50",
       "minOrderQuantity": "2",
-      "harvestBatch": "Nov 2023",
-      "moisture": "11.0%",
       "shelfLife": "24 Months",
       "origin": "Bharatpur Trade Yard 7"
     },
@@ -279,8 +261,6 @@
       "price": "156.00",
       "quantityAvailable": "1250",
       "minOrderQuantity": "50",
-      "harvestBatch": "Nov 2024",
-      "moisture": "10.0%",
       "shelfLife": "9 Months",
       "origin": "Bharatpur Trade Yard 7"
     },
@@ -299,8 +279,6 @@
       "price": "2950.00",
       "quantityAvailable": "75",
       "minOrderQuantity": "3",
-      "harvestBatch": "Nov 2024",
-      "moisture": "10.5%",
       "shelfLife": "12 Months",
       "origin": "Bharatpur Trade Yard 7"
     },
@@ -319,8 +297,6 @@
       "price": "195.00",
       "quantityAvailable": "375",
       "minOrderQuantity": "15",
-      "harvestBatch": "Nov 2024",
-      "moisture": "N/A",
       "shelfLife": "9 Months",
       "origin": "Pokhara Cold Silo 2"
     },
@@ -339,8 +315,6 @@
       "price": "88.00",
       "quantityAvailable": "625",
       "minOrderQuantity": "25",
-      "harvestBatch": "Oct 2024",
-      "moisture": "9.8%",
       "shelfLife": "12 Months",
       "origin": "Pokhara Cold Silo 2"
     },
@@ -359,8 +333,6 @@
       "price": "720.00",
       "quantityAvailable": "250",
       "minOrderQuantity": "10",
-      "harvestBatch": "Nov 2024",
-      "moisture": "5.0%",
       "shelfLife": "12 Months",
       "origin": "Biratnagar Agro Shop 29"
     },
@@ -379,8 +351,6 @@
       "price": "640.00",
       "quantityAvailable": "375",
       "minOrderQuantity": "15",
-      "harvestBatch": "Nov 2024",
-      "moisture": "10.1%",
       "shelfLife": "24 Months",
       "origin": "Biratnagar Agro Shop 29"
     },
@@ -399,8 +369,6 @@
       "price": "38.00",
       "quantityAvailable": "2500",
       "minOrderQuantity": "100",
-      "harvestBatch": "Nov 12, 2024",
-      "moisture": "Standard Dry",
       "shelfLife": "3 Months",
       "origin": "Khadka Parivar Organic Farms"
     },
@@ -419,8 +387,6 @@
       "price": "110.00",
       "quantityAvailable": "1250",
       "minOrderQuantity": "50",
-      "harvestBatch": "Nov 14, 2024",
-      "moisture": "N/A",
       "shelfLife": "20 Days",
       "origin": "Gurung Natural Orchards"
     },
@@ -439,8 +405,6 @@
       "price": "1450.00",
       "quantityAvailable": "125",
       "minOrderQuantity": "5",
-      "harvestBatch": "Oct 2024",
-      "moisture": "8.8%",
       "shelfLife": "18 Months",
       "origin": "Rai Agro Forestry Plots"
     },
@@ -459,8 +423,6 @@
       "price": "1200.00",
       "quantityAvailable": "50",
       "minOrderQuantity": "2",
-      "harvestBatch": "Fresh Batch",
-      "moisture": "0.2%",
       "shelfLife": "12 Months",
       "origin": "Thapa Indigenous Gaushala"
     }
