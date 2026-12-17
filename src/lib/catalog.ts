@@ -1,3 +1,5 @@
+import "server-only";
+
 import { categories } from "@/lib/data";
 import type { MarketId, Product, Vendor } from "@/lib/types";
 
