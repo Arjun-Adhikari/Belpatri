@@ -93,12 +93,15 @@ export async function archiveListingHandler(req: Request, res: Response): Promis
 export async function deleteListingsBatchHandler(req: Request, res: Response): Promise<void> {
   const actor = requireListingActor(req);
   const body = parseInput(bulkDeleteSchema, req.body);
+  const requestedIds = [...new Set(body.ids)];
 
-  const rows = await getListingAccessInfos(body.ids);
+  const rows = await getListingAccessInfos(requestedIds);
   for (const row of rows) {
     assertCanMutateListing(actor, row);
   }
 
   const deletedIds = await deleteListings(rows.map((row) => row.id));
-  res.json({ deletedIds, count: deletedIds.length });
+  const deletedIdSet = new Set(deletedIds);
+  const missingIds = requestedIds.filter((id) => !deletedIdSet.has(id));
+  res.json({ deletedIds, missingIds, count: deletedIds.length });
 }

@@ -17,8 +17,9 @@ process.env.AUTH_MODE = "dev";
 
 const { createApp, pool } = await import("../src/app.ts");
 const { db } = await import("../src/db/index.ts");
-const { products, users } = await import("../src/db/schema/index.ts");
-const { eq, ilike } = await import("drizzle-orm");
+const { businesses, farmers, products, users } = await import("../src/db/schema/index.ts");
+const { MANAGED_DESK_SLUG } = await import("../src/services/listing-options.ts");
+const { and, eq, ilike, ne } = await import("drizzle-orm");
 
 let passed = 0;
 let failed = 0;
@@ -47,6 +48,8 @@ type Json = Record<string, unknown> & {
   items?: Array<Record<string, unknown>>;
   total?: number;
   count?: number;
+  deletedIds?: string[];
+  missingIds?: string[];
 };
 
 async function call(
@@ -95,19 +98,40 @@ let createdIds: string[] = [];
 try {
   // ---- Public reads (no session) ---------------------------------------
   {
+    const activeTotal = await db.$count(products, eq(products.status, "active"));
     const res = await call("GET", "/products?limit=100");
     const items = res.body.items ?? [];
     check(
-      "1. public list returns seeded active catalogue without auth",
-      res.status === 200 && items.length === 19 && res.body.total === 19,
-      { status: res.status, total: res.body.total, length: items.length },
+      "1. public list matches the active catalogue without auth",
+      res.status === 200 &&
+        res.body.total === activeTotal &&
+        items.length === Math.min(activeTotal, 100) &&
+        items.every((row) => row.status === "active"),
+      {
+        status: res.status,
+        total: res.body.total,
+        activeTotal,
+        length: items.length,
+      },
     );
 
-    const farmerRes = await call("GET", "/products?market=farmer");
+    const farmerTotal = await db.$count(
+      products,
+      and(eq(products.status, "active"), eq(products.market, "farmer")),
+    );
+    const farmerRes = await call("GET", "/products?market=farmer&limit=100");
+    const farmerItems = farmerRes.body.items ?? [];
     check(
-      "2. market filter narrows to the 4 farmer lots",
-      farmerRes.status === 200 && farmerRes.body.items?.length === 4,
-      { length: farmerRes.body.items?.length },
+      "2. market filter returns only active farmer lots",
+      farmerRes.status === 200 &&
+        farmerRes.body.total === farmerTotal &&
+        farmerItems.length === Math.min(farmerTotal, 100) &&
+        farmerItems.every((row) => row.market === "farmer" && row.status === "active"),
+      {
+        total: farmerRes.body.total,
+        farmerTotal,
+        length: farmerItems.length,
+      },
     );
 
     const seeded = items.find((p) => typeof p.slug === "string");
@@ -122,11 +146,15 @@ try {
       check("3. product detail by slug is public and carries owner", false, "no seeded slug");
     }
 
+    const vendorTotal = await db.$count(
+      businesses,
+      and(eq(businesses.verificationStatus, "verified"), ne(businesses.slug, MANAGED_DESK_SLUG)),
+    );
     const stores = await call("GET", "/stores");
     check(
-      "4. stores endpoint lists the 4 vendor storefronts",
-      stores.status === 200 && stores.body.items?.length === 4,
-      { length: stores.body.items?.length },
+      "4. stores endpoint lists the verified vendor storefronts",
+      stores.status === 200 && stores.body.items?.length === vendorTotal,
+      { length: stores.body.items?.length, vendorTotal },
     );
 
     const firstStore = stores.body.items?.[0];
@@ -155,6 +183,7 @@ try {
     const attempts: Array<[string, string, string]> = [
       ["POST /products", "POST", "/products"],
       ["POST /products/batch", "POST", "/products/batch"],
+      ["POST /products/batch-delete", "POST", "/products/batch-delete"],
       ["PATCH /products/:id", "PATCH", `/products/${randomUUID()}`],
       ["DELETE /products/:id", "DELETE", `/products/${randomUUID()}`],
       ["GET /seller/products", "GET", "/seller/products"],
@@ -177,16 +206,23 @@ try {
       vendors?: unknown[];
       farmers?: unknown[];
     };
+    const vendorTotal = await db.$count(
+      businesses,
+      and(eq(businesses.verificationStatus, "verified"), ne(businesses.slug, MANAGED_DESK_SLUG)),
+    );
+    const farmerTotal = await db.$count(farmers, eq(farmers.verificationStatus, "verified"));
     check(
-      "8. listing options expose managed desk, 4 vendors, 4 farmers",
+      "8. listing options expose managed desk, vendors and farmers",
       options.status === 200 &&
         typeof optionsBody.managed?.id === "string" &&
-        optionsBody.vendors?.length === 4 &&
-        optionsBody.farmers?.length === 4,
+        optionsBody.vendors?.length === vendorTotal &&
+        optionsBody.farmers?.length === farmerTotal,
       {
         status: options.status,
         vendors: optionsBody.vendors?.length,
+        vendorTotal,
         farmers: optionsBody.farmers?.length,
+        farmerTotal,
       },
     );
   }
@@ -351,6 +387,48 @@ try {
       "24. archiving twice is idempotent",
       again.status === 200 && again.body.status === "archived",
       again,
+    );
+  }
+
+  // ---- Permanent batch delete ------------------------------------------
+  {
+    const knownId = createdIds[1];
+    if (!knownId) {
+      throw new Error("smoke test did not receive the second created product id");
+    }
+    const unknownId = randomUUID();
+    const batchDelete = await call("POST", "/products/batch-delete", {
+      user: userKey,
+      body: { ids: [knownId, unknownId] },
+    });
+    const deletedIds = batchDelete.body.deletedIds ?? [];
+    const missingIds = batchDelete.body.missingIds ?? [];
+    check(
+      "25. batch delete reports deleted and missing ids",
+      batchDelete.status === 200 &&
+        batchDelete.body.count === 1 &&
+        typeof knownId === "string" &&
+        deletedIds.length === 1 &&
+        deletedIds[0] === knownId &&
+        missingIds.length === 1 &&
+        missingIds[0] === unknownId,
+      batchDelete,
+    );
+
+    const repeat = await call("POST", "/products/batch-delete", {
+      user: userKey,
+      body: { ids: [knownId, unknownId] },
+    });
+    const repeatMissing = repeat.body.missingIds ?? [];
+    check(
+      "26. repeating batch delete is idempotent and reports missing ids",
+      repeat.status === 200 &&
+        repeat.body.count === 0 &&
+        (repeat.body.deletedIds ?? []).length === 0 &&
+        repeatMissing.length === 2 &&
+        repeatMissing.includes(knownId) &&
+        repeatMissing.includes(unknownId),
+      repeat,
     );
   }
 } finally {
