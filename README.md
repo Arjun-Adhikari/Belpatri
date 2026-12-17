@@ -19,6 +19,12 @@ pnpm dev                        # http://localhost:8080
 
 `.env` is git-ignored. Never commit real credentials.
 
+On Neon, set `DATABASE_URL` to the pooled connection string for runtime and
+`DATABASE_URL_UNPOOLED` to the direct connection string; `drizzle.config.ts`
+prefers `DATABASE_URL_UNPOOLED` for migrations when it is present. A fresh Neon
+database needs `pnpm db:migrate` (and optionally `node scripts/seed-catalogue.ts`)
+before the API can serve data.
+
 ## Scripts
 
 | Script | Purpose |
