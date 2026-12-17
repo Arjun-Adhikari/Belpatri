@@ -48,6 +48,9 @@ interface BulkDeleteContextValue {
 
 const BulkDeleteContext = createContext<BulkDeleteContextValue | null>(null);
 
+/** Mirrors the backend's MAX_BATCH_SIZE; larger selections are sent in chunks. */
+const DELETE_CHUNK_SIZE = 50;
+
 export function useBulkDelete(): BulkDeleteContextValue {
   const value = useContext(BulkDeleteContext);
   if (!value) {
@@ -201,14 +204,36 @@ export function BulkDeleteProvider({
 
     setPending(true);
     try {
-      const result = await apiFetch<{ deletedIds: string[]; count: number }>(
-        "/api/v1/products/batch-delete",
-        {
-          method: "POST",
-          body: JSON.stringify({ ids }),
-        },
-      );
-      const deleted = new Set(result.deletedIds ?? []);
+      const deleted = new Set<string>();
+      let errorMessage: string | null = null;
+      let sessionExpired = false;
+
+      // The API accepts at most 50 ids per call. Chunk so "Select all" works on
+      // storefronts with larger catalogues too.
+      for (let start = 0; start < ids.length; start += DELETE_CHUNK_SIZE) {
+        const chunk = ids.slice(start, start + DELETE_CHUNK_SIZE);
+        try {
+          const result = await apiFetch<{ deletedIds: string[]; count: number }>(
+            "/api/v1/products/batch-delete",
+            {
+              method: "POST",
+              body: JSON.stringify({ ids: chunk }),
+            },
+          );
+          for (const id of result.deletedIds ?? []) {
+            deleted.add(id);
+          }
+        } catch (error: unknown) {
+          if (error instanceof ApiError && error.status === 401) {
+            sessionExpired = true;
+            break;
+          }
+          errorMessage ??=
+            error instanceof ApiError
+              ? `${error.message} (${error.status})`
+              : "Could not reach the Belpatri API.";
+        }
+      }
 
       const cart = useCartStore.getState();
       for (const item of visibleItems) {
@@ -237,31 +262,35 @@ export function BulkDeleteProvider({
               : `${deleted.size} listing${deleted.size === 1 ? "" : "s"} permanently removed from the catalogue.`,
         });
       }
+
+      setConfirmOpen(false);
+
+      if (sessionExpired) {
+        toast.error("Session expired", {
+          description: "Sign in again to delete the remaining listings.",
+        });
+        redirectToSignIn(router, pathname);
+        return;
+      }
+
       if (failed > 0) {
         toast.error("Some listings were not deleted", {
-          description: `${failed} listing${failed === 1 ? "" : "s"} stayed selected. Please try again.`,
+          description:
+            errorMessage ??
+            `${failed} listing${failed === 1 ? "" : "s"} stayed selected. Please try again.`,
         });
       } else {
         setMode(false);
       }
 
-      setConfirmOpen(false);
       router.refresh();
     } catch (error: unknown) {
-      if (error instanceof ApiError && error.status === 401) {
-        toast.error("Session expired", {
-          description: "Sign in again to delete listings.",
-        });
-        setConfirmOpen(false);
-        redirectToSignIn(router, pathname);
-      } else {
-        toast.error("Delete failed", {
-          description:
-            error instanceof ApiError
-              ? `${error.message} (${error.status})`
-              : "Could not reach the Belpatri API.",
-        });
-      }
+      toast.error("Delete failed", {
+        description:
+          error instanceof ApiError
+            ? `${error.message} (${error.status})`
+            : "Could not reach the Belpatri API.",
+      });
     } finally {
       setPending(false);
     }
