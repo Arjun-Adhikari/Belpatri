@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -17,6 +16,7 @@ import {
 import { Container } from "@/components/layout/container";
 import { VendorCatalogue } from "@/components/marketplace/vendor-catalogue";
 import { getStoreCatalogue } from "@/lib/catalog";
+import { getServerAuthState } from "@/lib/server-auth";
 import { cn } from "@/lib/utils";
 
 export const instant = false;
@@ -45,8 +45,7 @@ export default async function VendorStorePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { userId } = await auth();
-  const signedIn = Boolean(userId);
+  const { signedIn } = await getServerAuthState();
 
   let catalogue: Awaited<ReturnType<typeof getStoreCatalogue>>;
   try {

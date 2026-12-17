@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { auth } from "@clerk/nextjs/server";
 import {
   ArrowRight,
   Clock3,
@@ -25,6 +24,7 @@ import {
   getStoreCatalogues,
   type StoreCatalogue,
 } from "@/lib/catalog";
+import { getServerAuthState } from "@/lib/server-auth";
 import type { MarketId, Product } from "@/lib/types";
 
 const validMarkets: MarketId[] = ["managed", "vendor", "farmer"];
@@ -37,8 +37,7 @@ export default async function HomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const { userId } = await auth();
-  const signedIn = Boolean(userId);
+  const { signedIn } = await getServerAuthState();
   const marketParam = typeof params.market === "string" ? params.market : "managed";
   const market: MarketId = validMarkets.includes(marketParam as MarketId)
     ? (marketParam as MarketId)
