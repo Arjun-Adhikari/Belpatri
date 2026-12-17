@@ -205,6 +205,7 @@ export function BulkDeleteProvider({
     setPending(true);
     try {
       const deleted = new Set<string>();
+      const missing = new Set<string>();
       let errorMessage: string | null = null;
       let sessionExpired = false;
 
@@ -213,15 +214,19 @@ export function BulkDeleteProvider({
       for (let start = 0; start < ids.length; start += DELETE_CHUNK_SIZE) {
         const chunk = ids.slice(start, start + DELETE_CHUNK_SIZE);
         try {
-          const result = await apiFetch<{ deletedIds: string[]; count: number }>(
-            "/api/v1/products/batch-delete",
-            {
-              method: "POST",
-              body: JSON.stringify({ ids: chunk }),
-            },
-          );
+          const result = await apiFetch<{
+            deletedIds: string[];
+            missingIds?: string[];
+            count: number;
+          }>("/api/v1/products/batch-delete", {
+            method: "POST",
+            body: JSON.stringify({ ids: chunk }),
+          });
           for (const id of result.deletedIds ?? []) {
             deleted.add(id);
+          }
+          for (const id of result.missingIds ?? []) {
+            missing.add(id);
           }
         } catch (error: unknown) {
           if (error instanceof ApiError && error.status === 401) {
@@ -235,31 +240,53 @@ export function BulkDeleteProvider({
         }
       }
 
+      const resolved = new Set<string>();
+      for (const id of ids) {
+        if (deleted.has(id) || missing.has(id)) {
+          resolved.add(id);
+        }
+      }
+      const deletedCount = ids.filter((id) => deleted.has(id) && !missing.has(id)).length;
+      const missingCount = ids.filter((id) => missing.has(id)).length;
+      const failedCount = ids.length - resolved.size;
+
       const cart = useCartStore.getState();
       for (const item of visibleItems) {
-        if (deleted.has(item.id)) {
+        if (resolved.has(item.id)) {
           cart.remove(item.market, item.id);
         }
       }
 
       setRemovedIds((current) => {
         const next = new Set(current);
-        for (const id of deleted) next.add(id);
+        for (const id of resolved) next.add(id);
         return next;
       });
       setSelectedIds((current) => {
         const next = new Set(current);
-        for (const id of deleted) next.delete(id);
+        for (const id of resolved) next.delete(id);
         return next;
       });
 
-      const failed = ids.length - deleted.size;
-      if (deleted.size > 0) {
+      if (deletedCount > 0) {
+        const descriptionParts: string[] = [];
+        if (failedCount > 0) {
+          descriptionParts.push(`${deletedCount} permanently removed`);
+          descriptionParts.push(`${failedCount} could not be deleted`);
+        } else {
+          descriptionParts.push(
+            `${deletedCount} listing${deletedCount === 1 ? "" : "s"} permanently removed from the catalogue.`,
+          );
+          if (missingCount > 0) {
+            descriptionParts.push(`${missingCount} already gone.`);
+          }
+        }
         toast.success("Selected listings deleted", {
-          description:
-            failed > 0
-              ? `${deleted.size} permanently removed, ${failed} could not be deleted.`
-              : `${deleted.size} listing${deleted.size === 1 ? "" : "s"} permanently removed from the catalogue.`,
+          description: descriptionParts.join(" "),
+        });
+      } else if (missingCount > 0) {
+        toast.success("Listings already gone", {
+          description: `${missingCount} listing${missingCount === 1 ? " was" : "s were"} already removed from the catalogue.`,
         });
       }
 
@@ -273,11 +300,11 @@ export function BulkDeleteProvider({
         return;
       }
 
-      if (failed > 0) {
+      if (failedCount > 0) {
         toast.error("Some listings were not deleted", {
           description:
             errorMessage ??
-            `${failed} listing${failed === 1 ? "" : "s"} stayed selected. Please try again.`,
+            `${failedCount} listing${failedCount === 1 ? "" : "s"} stayed selected. Please try again.`,
         });
       } else {
         setMode(false);
