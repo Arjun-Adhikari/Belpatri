@@ -138,6 +138,10 @@ export function adaptProduct(dto: ListingDto): Product {
     imageAlt: `${dto.name}${dto.origin ? ` from ${dto.origin}` : ""}`,
     shelf: dto.shelfLife ?? "—",
     origin: dto.origin ?? location ?? "Nepal",
+    unitCode: dto.unit,
+    quantityAvailable: Number.isFinite(quantity) ? quantity : 0,
+    shelfLifeRaw: dto.shelfLife,
+    originRaw: dto.origin,
     ...(location ? { location } : {}),
     ...(dto.vendor
       ? {

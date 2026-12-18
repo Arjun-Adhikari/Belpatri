@@ -49,6 +49,11 @@ export interface Product {
   imageAlt: string;
   shelf: string;
   origin: string;
+  /** Raw listing values used to prefill edit forms without display fallbacks. */
+  unitCode?: string;
+  quantityAvailable?: number;
+  shelfLifeRaw?: string | null;
+  originRaw?: string | null;
   location?: string;
   rating?: number;
   reviews?: number;

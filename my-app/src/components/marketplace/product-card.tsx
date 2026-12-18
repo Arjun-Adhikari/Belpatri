@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, Check, Star } from "lucide-react";
+import { BadgeCheck, Check, Pencil, Star } from "lucide-react";
 
 import { AddLotButton } from "@/components/marketplace/lot-stepper";
 import { ProductImage } from "@/components/marketplace/product-image";
@@ -15,6 +15,8 @@ export function ProductCard({
   selectable = false,
   selected = false,
   onToggle,
+  editable = false,
+  onEdit,
   liftDelayMs = 0,
 }: {
   product: Product;
@@ -25,6 +27,9 @@ export function ProductCard({
   selectable?: boolean;
   selected?: boolean;
   onToggle?: () => void;
+  /** Edit mode: only the pencil button is interactive on the card. */
+  editable?: boolean;
+  onEdit?: () => void;
   /** Stagger delay in ms applied while selecting, capped so long grids stay snappy. */
   liftDelayMs?: number;
 }) {
@@ -42,7 +47,9 @@ export function ProductCard({
         dense ? "p-3 sm:p-4" : "p-4",
         selectable
           ? "z-10 cursor-pointer border-slate-200 shadow-lg duration-300 motion-safe:-translate-y-1 motion-safe:scale-[1.015] hover:z-20 hover:border-green-300 hover:shadow-xl"
-          : "border-slate-200 shadow-xs duration-200 hover:shadow-md",
+          : editable
+            ? "z-10 border-slate-200 shadow-lg duration-200 hover:z-20 hover:border-green-300 hover:shadow-xl"
+            : "border-slate-200 shadow-xs duration-200 hover:shadow-md",
         selected &&
           "z-10 border-green-600 shadow-xl ring-2 ring-green-600 motion-safe:scale-[1.02]",
       )}
@@ -70,11 +77,25 @@ export function ProductCard({
         </>
       ) : null}
 
+      {editable && !selectable ? (
+        <button
+          type="button"
+          aria-label={`Edit ${product.title}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onEdit?.();
+          }}
+          className="absolute top-2.5 right-2.5 z-30 flex size-8 cursor-pointer items-center justify-center rounded-full border border-green-200 bg-white text-green-700 shadow-md transition hover:border-green-700 hover:bg-green-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 active:scale-95"
+        >
+          <Pencil className="size-4" />
+        </button>
+      ) : null}
+
       <div
-        inert={selectable ? true : undefined}
+        inert={selectable || editable ? true : undefined}
         className={cn(
           "flex flex-1 flex-col justify-between",
-          selectable && "pointer-events-none select-none",
+          (selectable || editable) && "pointer-events-none select-none",
         )}
       >
         <div className={dense ? "space-y-2 sm:space-y-3" : "space-y-3"}>

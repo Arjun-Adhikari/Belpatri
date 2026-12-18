@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   type ReactNode,
@@ -9,10 +10,10 @@ import {
   useMemo,
   useState,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { ListChecks, Loader2, Trash2, X } from "lucide-react";
+import { ListChecks, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { ListingEditDialog } from "@/components/marketplace/listing-edit-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,36 +25,50 @@ import {
 } from "@/components/ui/dialog";
 import { ApiError, useApiClient } from "@/lib/api-client";
 import { useCartStore } from "@/lib/cart-store";
+import {
+  applyListingValues,
+  type ListingItemValues,
+  toApiItem,
+  validateListingItem,
+} from "@/lib/listing";
 import type { Product } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-interface BulkDeleteContextValue {
-  mode: boolean;
-  pending: boolean;
+type ListingActionMode = "idle" | "delete" | "edit";
+
+interface ListingActionsContextValue {
+  mode: ListingActionMode;
+  busy: boolean;
   visibleItems: Product[];
   selectedIds: Set<string>;
   allSelected: boolean;
   isSelected: (id: string) => boolean;
   toggle: (id: string) => void;
-  enter: () => void;
-  cancel: () => void;
+  enterDelete: () => void;
+  enterEdit: () => void;
+  exitMode: () => void;
   selectAll: () => void;
   clearSelection: () => void;
   requestDelete: () => void;
   confirmOpen: boolean;
   setConfirmOpen: (open: boolean) => void;
   confirmDelete: () => Promise<void>;
+  openEdit: (product: Product) => void;
 }
 
-const BulkDeleteContext = createContext<BulkDeleteContextValue | null>(null);
+const ListingActionsContext = createContext<ListingActionsContextValue | null>(
+  null,
+);
 
 /** Mirrors the backend's MAX_BATCH_SIZE; larger selections are sent in chunks. */
 const DELETE_CHUNK_SIZE = 50;
 
-export function useBulkDelete(): BulkDeleteContextValue {
-  const value = useContext(BulkDeleteContext);
+export function useListingActions(): ListingActionsContextValue {
+  const value = useContext(ListingActionsContext);
   if (!value) {
-    throw new Error("useBulkDelete must be used inside <BulkDeleteProvider>");
+    throw new Error(
+      "useListingActions must be used inside <ListingActionsProvider>",
+    );
   }
   return value;
 }
@@ -69,16 +84,25 @@ function redirectToSignIn(
   router.push(`/sign-in?redirect_url=${encodeURIComponent(redirect)}`);
 }
 
+type EditOverride = {
+  /** The server-rendered card this override was derived from. */
+  server: Product;
+  /** The optimistically updated card shown until fresh server props arrive. */
+  latest: Product;
+};
+
 /**
- * Shared state for the Select-to-delete bar and the grid it controls.
- * `deletableIds` is optional so future ownership rules can restrict which cards
- * are selectable without touching the bar, animation, or dialog.
+ * Shared state for the catalogue action bar and the grid it controls.
+ * Delete selection and edit mode are mutually exclusive modes of the same
+ * provider, and only one listing edit dialog can be open at a time.
+ *
+ * `deletableIds` is optional so future ownership rules can restrict which
+ * cards are selectable without touching the bar, animation, or dialog.
  * TODO(phase-2): feed `deletableIds` from listing ownership capabilities
  * (see docs/future/listing-ownership-permissions.md).
- * `BulkDeleteBar` is only rendered when the server confirms a signed-in
- * viewer (see HomePage and VendorStorePage), so no client auth check is needed.
+ * The bar is only rendered when the server confirms a signed-in viewer.
  */
-export function BulkDeleteProvider({
+export function ListingActionsProvider({
   items,
   deletableIds,
   children,
@@ -92,11 +116,20 @@ export function BulkDeleteProvider({
   const router = useRouter();
   const pathname = usePathname();
 
-  const [mode, setMode] = useState(false);
+  const [mode, setMode] = useState<ListingActionMode>("idle");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
-  const [pending, setPending] = useState(false);
+  const [updatedItems, setUpdatedItems] = useState<Record<string, EditOverride>>(
+    {},
+  );
+  const [pendingDelete, setPendingDelete] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const [editTarget, setEditTarget] = useState<Product | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const busy = pendingDelete || savingEdit;
 
   const itemIds = useMemo(() => new Set(items.map((item) => item.id)), [items]);
 
@@ -105,9 +138,18 @@ export function BulkDeleteProvider({
     [deletableIds],
   );
 
+  const mergedItems = useMemo(
+    () =>
+      items.map((item) => {
+        const override = updatedItems[item.id];
+        return override && item === override.server ? override.latest : item;
+      }),
+    [items, updatedItems],
+  );
+
   const visibleItems = useMemo(
-    () => items.filter((item) => !removedIds.has(item.id)),
-    [items, removedIds],
+    () => mergedItems.filter((item) => !removedIds.has(item.id)),
+    [mergedItems, removedIds],
   );
 
   const selectableItems = useMemo(
@@ -137,33 +179,73 @@ export function BulkDeleteProvider({
     });
   }, [itemIds]);
 
-  // Leaving selection mode when the grid empties avoids a dangling bar.
+  const clearDeleteSelection = useCallback(() => {
+    setSelectedIds(new Set());
+    setConfirmOpen(false);
+  }, []);
+
+  const exitMode = useCallback(() => {
+    if (busy) return;
+    setMode("idle");
+    clearDeleteSelection();
+    setEditTarget(null);
+    setEditError(null);
+  }, [busy, clearDeleteSelection]);
+
+  // Leaving a mode when the grid empties avoids a dangling bar or dialog.
   useEffect(() => {
-    if (mode && visibleItems.length === 0) {
-      setMode(false);
+    if (busy) return;
+    if (mode !== "idle" && visibleItems.length === 0) {
+      setMode("idle");
       setSelectedIds(new Set());
       setConfirmOpen(false);
+      setEditTarget(null);
+      setEditError(null);
     }
-  }, [mode, visibleItems.length]);
+  }, [busy, mode, visibleItems.length]);
+
+  // If the editing item is filtered away (category switch, refresh, removal),
+  // close its dialog instead of editing a hidden row.
+  useEffect(() => {
+    if (!editTarget || savingEdit) return;
+    if (!visibleItems.some((item) => item.id === editTarget.id)) {
+      setEditTarget(null);
+      setEditError(null);
+    }
+  }, [editTarget, savingEdit, visibleItems]);
 
   useEffect(() => {
-    if (!mode) return;
+    if (mode === "idle") return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || pending) return;
-      if (confirmOpen) {
-        // Let the dialog own Escape while the confirmation is open.
+      if (event.key !== "Escape" || busy) return;
+      if (confirmOpen || editTarget) {
+        // Let the open dialog own Escape while it is visible.
         return;
       }
-      setMode(false);
-      setSelectedIds(new Set());
+      exitMode();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, pending, confirmOpen]);
+  }, [mode, busy, confirmOpen, editTarget, exitMode]);
+
+  const enterDelete = useCallback(() => {
+    if (busy) return;
+    setEditTarget(null);
+    setEditError(null);
+    setSelectedIds(new Set());
+    setConfirmOpen(false);
+    setMode("delete");
+  }, [busy]);
+
+  const enterEdit = useCallback(() => {
+    if (busy) return;
+    clearDeleteSelection();
+    setMode("edit");
+  }, [busy, clearDeleteSelection]);
 
   const toggle = useCallback(
     (id: string) => {
-      if (!isDeletable(id)) return;
+      if (mode !== "delete" || !isDeletable(id)) return;
       setSelectedIds((current) => {
         const next = new Set(current);
         if (next.has(id)) next.delete(id);
@@ -171,20 +253,8 @@ export function BulkDeleteProvider({
         return next;
       });
     },
-    [isDeletable],
+    [mode, isDeletable],
   );
-
-  const enter = useCallback(() => {
-    setSelectedIds(new Set());
-    setMode(true);
-  }, []);
-
-  const cancel = useCallback(() => {
-    if (pending) return;
-    setMode(false);
-    setSelectedIds(new Set());
-    setConfirmOpen(false);
-  }, [pending]);
 
   const selectAll = useCallback(() => {
     setSelectedIds(new Set(selectableItems.map((item) => item.id)));
@@ -195,15 +265,17 @@ export function BulkDeleteProvider({
   }, []);
 
   const requestDelete = useCallback(() => {
-    if (pending || selectedIds.size === 0) return;
+    if (mode !== "delete" || pendingDelete || selectedIds.size === 0) return;
     setConfirmOpen(true);
-  }, [pending, selectedIds.size]);
+  }, [mode, pendingDelete, selectedIds.size]);
 
   const confirmDelete = useCallback(async () => {
-    const ids = [...selectedIds].filter((id) => itemIds.has(id) && isDeletable(id));
-    if (ids.length === 0 || pending) return;
+    const ids = [...selectedIds].filter(
+      (id) => itemIds.has(id) && isDeletable(id),
+    );
+    if (ids.length === 0 || pendingDelete) return;
 
-    setPending(true);
+    setPendingDelete(true);
     try {
       const deleted = new Set<string>();
       const missing = new Set<string>();
@@ -247,7 +319,9 @@ export function BulkDeleteProvider({
           resolved.add(id);
         }
       }
-      const deletedCount = ids.filter((id) => deleted.has(id) && !missing.has(id)).length;
+      const deletedCount = ids.filter(
+        (id) => deleted.has(id) && !missing.has(id),
+      ).length;
       const missingCount = ids.filter((id) => missing.has(id)).length;
       const failedCount = ids.length - resolved.size;
 
@@ -261,6 +335,14 @@ export function BulkDeleteProvider({
       setRemovedIds((current) => {
         const next = new Set(current);
         for (const id of resolved) next.add(id);
+        return next;
+      });
+      setUpdatedItems((current) => {
+        if (Object.keys(current).length === 0 || resolved.size === 0) {
+          return current;
+        }
+        const next = { ...current };
+        for (const id of resolved) delete next[id];
         return next;
       });
       setSelectedIds((current) => {
@@ -308,7 +390,7 @@ export function BulkDeleteProvider({
             `${failedCount} listing${failedCount === 1 ? "" : "s"} stayed selected. Please try again.`,
         });
       } else {
-        setMode(false);
+        setMode("idle");
       }
 
       router.refresh();
@@ -320,70 +402,164 @@ export function BulkDeleteProvider({
             : "Could not reach the Belpatri API.",
       });
     } finally {
-      setPending(false);
+      setPendingDelete(false);
     }
   }, [
     selectedIds,
     itemIds,
     isDeletable,
-    pending,
+    pendingDelete,
     apiFetch,
     visibleItems,
     router,
     pathname,
   ]);
 
+  const openEdit = useCallback(
+    (product: Product) => {
+      if (mode !== "edit" || busy) return;
+      setEditError(null);
+      setEditTarget(product);
+    },
+    [mode, busy],
+  );
+
+  const closeEdit = useCallback(() => {
+    if (savingEdit) return;
+    setEditTarget(null);
+    setEditError(null);
+  }, [savingEdit]);
+
+  const saveEdit = useCallback(
+    async (values: ListingItemValues) => {
+      if (!editTarget || savingEdit) return;
+
+      const validation = validateListingItem(values);
+      if (validation) {
+        setEditError(validation);
+        return;
+      }
+
+      setSavingEdit(true);
+      setEditError(null);
+      try {
+        await apiFetch<{ id: string }>(
+          `/api/v1/products/${editTarget.id}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(toApiItem(values)),
+          },
+        );
+
+        const latest = applyListingValues(editTarget, values);
+        const serverSnapshot =
+          items.find((item) => item.id === editTarget.id) ?? editTarget;
+        setUpdatedItems((current) => ({
+          ...current,
+          [editTarget.id]: { server: serverSnapshot, latest },
+        }));
+        toast.success("Listing updated", {
+          description: `${latest.title} has been saved.`,
+        });
+        setEditTarget(null);
+        router.refresh();
+      } catch (error: unknown) {
+        if (error instanceof ApiError && error.status === 401) {
+          toast.error("Session expired", {
+            description: "Sign in again to edit listings.",
+          });
+          setEditTarget(null);
+          redirectToSignIn(router, pathname);
+        } else {
+          setEditError(
+            error instanceof ApiError
+              ? `${error.message} (${error.status})`
+              : "Could not reach the Belpatri API.",
+          );
+        }
+      } finally {
+        setSavingEdit(false);
+      }
+    },
+    [editTarget, savingEdit, apiFetch, items, router, pathname],
+  );
+
   const allSelected =
     selectableItems.length > 0 &&
     selectableItems.every((item) => selectedIds.has(item.id));
 
-  const value = useMemo<BulkDeleteContextValue>(
+  const value = useMemo<ListingActionsContextValue>(
     () => ({
       mode,
-      pending,
+      busy,
       visibleItems,
       selectedIds,
       allSelected,
       isSelected: (id: string) => selectedIds.has(id),
       toggle,
-      enter,
-      cancel,
+      enterDelete,
+      enterEdit,
+      exitMode,
       selectAll,
       clearSelection,
       requestDelete,
       confirmOpen,
       setConfirmOpen,
       confirmDelete,
+      openEdit,
     }),
     [
       mode,
-      pending,
+      busy,
       visibleItems,
       selectedIds,
       allSelected,
       toggle,
-      enter,
-      cancel,
+      enterDelete,
+      enterEdit,
+      exitMode,
       selectAll,
       clearSelection,
       requestDelete,
       confirmOpen,
       confirmDelete,
+      openEdit,
     ],
   );
 
   return (
-    <BulkDeleteContext.Provider value={value}>
+    <ListingActionsContext.Provider value={value}>
       {children}
       <BulkDeleteDialog />
-    </BulkDeleteContext.Provider>
+      {editTarget ? (
+        <ListingEditDialog
+          key={editTarget.id}
+          product={editTarget}
+          saving={savingEdit}
+          error={editError}
+          onClose={closeEdit}
+          onSave={saveEdit}
+        />
+      ) : null}
+    </ListingActionsContext.Provider>
   );
 }
 
-/** Slim control row that sits directly below the upload panel. */
-export function BulkDeleteBar({ signedIn }: { signedIn: boolean }) {
-  const { mode, pending, visibleItems, selectedIds, allSelected, enter, cancel, selectAll, clearSelection, requestDelete } =
-    useBulkDelete();
+/** Action row that sits directly below the upload panel. */
+export function ListingActionsBar({ signedIn }: { signedIn: boolean }) {
+  const {
+    mode,
+    busy,
+    visibleItems,
+    selectedIds,
+    allSelected,
+    enterDelete,
+    enterEdit,
+    exitMode,
+    selectAll,
+    clearSelection,
+    requestDelete,
+  } = useListingActions();
 
   if (!signedIn || visibleItems.length === 0) return null;
 
@@ -393,51 +569,85 @@ export function BulkDeleteBar({ signedIn }: { signedIn: boolean }) {
     <div
       className={cn(
         "flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition-colors",
-        mode ? "border-red-200 bg-red-50/60" : "border-slate-200 bg-white",
+        mode === "delete"
+          ? "border-red-200 bg-red-50/60"
+          : mode === "edit"
+            ? "border-amber-200 bg-amber-50/60"
+            : "border-slate-200 bg-white",
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn(
-            "rounded-xl text-[13px] font-semibold",
-            mode
-              ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-              : "border-slate-200 bg-white text-slate-700 hover:border-red-300 hover:text-red-700",
-          )}
-          onClick={mode ? cancel : enter}
-          disabled={pending}
-        >
-          {mode ? (
-            <X className="size-4" />
-          ) : (
-            <ListChecks className="size-4" />
-          )}
-          {mode ? "Cancel selection" : "Select to delete"}
-        </Button>
+        {mode === "idle" ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-xl border-slate-200 bg-white text-[13px] font-semibold text-slate-700 hover:border-red-300 hover:text-red-700"
+              onClick={enterDelete}
+              disabled={busy}
+            >
+              <ListChecks className="size-4" />
+              Select to delete
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-xl border-slate-200 bg-white text-[13px] font-semibold text-slate-700 hover:border-green-300 hover:text-green-800"
+              onClick={enterEdit}
+              disabled={busy}
+            >
+              <Pencil className="size-4" />
+              Select to edit
+            </Button>
+          </>
+        ) : null}
 
-        {mode && count > 0 ? (
+        {mode === "delete" ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-xl border-slate-300 bg-white text-[13px] font-semibold text-slate-700 hover:bg-slate-50"
+            onClick={exitMode}
+            disabled={busy}
+          >
+            <X className="size-4" />
+            Cancel selection
+          </Button>
+        ) : null}
+
+        {mode === "edit" ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-xl border-amber-300 bg-white text-[13px] font-semibold text-amber-900 hover:bg-amber-50"
+            onClick={exitMode}
+            disabled={busy}
+          >
+            <X className="size-4" />
+            Cancel edit
+          </Button>
+        ) : null}
+
+        {mode === "delete" && count > 0 ? (
           <Button
             type="button"
             variant="destructive"
             size="sm"
             className="rounded-xl text-[13px] font-semibold"
             onClick={requestDelete}
-            disabled={pending}
+            disabled={busy}
           >
-            {pending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Trash2 className="size-4" />
-            )}
+            {pendingIcon(busy)}
             Delete all ({count})
           </Button>
         ) : null}
       </div>
 
-      {mode ? (
+      {mode === "delete" ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
           <span aria-live="polite" className="font-semibold text-red-800">
             {count} selected
@@ -445,18 +655,32 @@ export function BulkDeleteBar({ signedIn }: { signedIn: boolean }) {
           <button
             type="button"
             onClick={allSelected ? clearSelection : selectAll}
-            disabled={pending}
+            disabled={busy}
             className="rounded-lg px-1.5 py-0.5 font-semibold text-slate-600 transition hover:bg-white hover:text-green-800 disabled:opacity-50"
           >
             {allSelected ? "Clear" : "Select all"}
           </button>
         </div>
+      ) : mode === "edit" ? (
+        <span className="text-xs font-medium text-amber-900/80">
+          Click the pencil on a listing to edit its details. One listing at a
+          time.
+        </span>
       ) : (
         <span className="text-xs text-slate-500">
-          Pick lots to remove them permanently from the catalogue.
+          Edit lot details or remove listings permanently from the catalogue.
         </span>
       )}
     </div>
+  );
+}
+
+/** Shows the spinner only during a delete, which owns the loading state here. */
+function pendingIcon(busy: boolean) {
+  return busy ? (
+    <Loader2 className="size-4 animate-spin" />
+  ) : (
+    <Trash2 className="size-4" />
   );
 }
 
@@ -466,9 +690,9 @@ function BulkDeleteDialog() {
     setConfirmOpen,
     selectedIds,
     visibleItems,
-    pending,
+    busy,
     confirmDelete,
-  } = useBulkDelete();
+  } = useListingActions();
 
   const targets = visibleItems.filter((item) => selectedIds.has(item.id));
   const names = targets.map((item) => item.title);
@@ -479,7 +703,7 @@ function BulkDeleteDialog() {
     <Dialog
       open={confirmOpen}
       onOpenChange={(open) => {
-        if (!open && pending) return;
+        if (!open && busy) return;
         setConfirmOpen(open);
       }}
     >
@@ -501,7 +725,7 @@ function BulkDeleteDialog() {
             variant="outline"
             className="rounded-xl"
             onClick={() => setConfirmOpen(false)}
-            disabled={pending}
+            disabled={busy}
           >
             Cancel
           </Button>
@@ -510,9 +734,9 @@ function BulkDeleteDialog() {
             variant="destructive"
             className="rounded-xl"
             onClick={() => void confirmDelete()}
-            disabled={pending || targets.length === 0}
+            disabled={busy || targets.length === 0}
           >
-            {pending ? (
+            {busy ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
               <Trash2 className="size-4" />

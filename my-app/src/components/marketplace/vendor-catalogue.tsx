@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 
 import {
-  BulkDeleteBar,
-  BulkDeleteProvider,
-} from "@/components/marketplace/bulk-delete";
+  ListingActionsBar,
+  ListingActionsProvider,
+} from "@/components/marketplace/listing-actions";
 import { ListingUpload } from "@/components/marketplace/listing-upload";
 import { SelectableProductGrid } from "@/components/marketplace/selectable-product-grid";
 import { categories } from "@/lib/data";
@@ -64,14 +64,14 @@ export function VendorCatalogue({
       : (groups.find((group) => group.id === active)?.label ?? "Category");
 
   return (
-    <BulkDeleteProvider items={visible}>
+    <ListingActionsProvider items={visible}>
       <div className="space-y-4">
         <ListingUpload
           market="vendor"
           lockedOwner={{ id: vendorId, name: vendorName }}
         />
 
-        <BulkDeleteBar signedIn={signedIn} />
+        <ListingActionsBar signedIn={signedIn} />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[13px] font-semibold tracking-wider text-slate-400 uppercase">
@@ -108,7 +108,7 @@ export function VendorCatalogue({
           denseOnMobile
         />
       </div>
-    </BulkDeleteProvider>
+    </ListingActionsProvider>
   );
 }
 

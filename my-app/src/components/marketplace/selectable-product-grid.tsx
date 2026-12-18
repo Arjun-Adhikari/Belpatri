@@ -1,6 +1,6 @@
 "use client";
 
-import { useBulkDelete } from "@/components/marketplace/bulk-delete";
+import { useListingActions } from "@/components/marketplace/listing-actions";
 import { ProductCard } from "@/components/marketplace/product-card";
 import {
   EmptyProducts,
@@ -9,8 +9,8 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * Same layout as `ProductGrid`, but cards become selectable when the
- * surrounding `BulkDeleteProvider` is in selection mode.
+ * Same layout as `ProductGrid`, but cards become selectable for delete or show
+ * an edit pencil when the surrounding `ListingActionsProvider` is in a mode.
  */
 export function SelectableProductGrid({
   resetHref = "/",
@@ -19,23 +19,28 @@ export function SelectableProductGrid({
   resetHref?: string;
   denseOnMobile?: boolean;
 }) {
-  const { visibleItems, mode, selectedIds, toggle } = useBulkDelete();
+  const { visibleItems, mode, selectedIds, toggle, openEdit } =
+    useListingActions();
+  const selecting = mode === "delete";
+  const editing = mode === "edit";
 
   if (visibleItems.length === 0) {
     return <EmptyProducts resetHref={resetHref} />;
   }
 
   return (
-    <div className={cn(productGridClassName(denseOnMobile), mode && "relative")}>
+    <div className={cn(productGridClassName(denseOnMobile), mode !== "idle" && "relative")}>
       {visibleItems.map((product, index) => (
         <ProductCard
           key={product.id}
           product={product}
           priority={index < 2}
           dense={denseOnMobile}
-          selectable={mode}
+          selectable={selecting}
           selected={selectedIds.has(product.id)}
           onToggle={() => toggle(product.id)}
+          editable={editing}
+          onEdit={() => openEdit(product)}
           liftDelayMs={Math.min(index, 10) * 20}
         />
       ))}

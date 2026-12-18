@@ -1,6 +1,6 @@
 import type { ListingDto } from "@/lib/catalog";
 import { categories } from "@/lib/data";
-import type { MarketId } from "@/lib/types";
+import type { MarketId, Product } from "@/lib/types";
 
 export type ListingUnit =
   | "kg"
@@ -86,6 +86,12 @@ export function validateListingItem(values: ListingItemValues): string | null {
   if (values.description.trim().length > 4000) {
     return "Description must be at most 4000 characters.";
   }
+  if (values.shelfLife.trim().length > 60) {
+    return "Shelf life must be at most 60 characters.";
+  }
+  if (values.origin.trim().length > 160) {
+    return "Origin must be at most 160 characters.";
+  }
   return null;
 }
 
@@ -139,5 +145,81 @@ export function dtoToValues(dto: ListingDto): ListingItemValues {
     minOrderQuantity: dto.minOrderQuantity,
     shelfLife: dto.shelfLife ?? "",
     origin: dto.origin ?? "",
+  };
+}
+
+/** Prefills the edit form from a catalogue card's underlying listing data. */
+export function productToValues(product: Product): ListingItemValues {
+  const unit =
+    (product.unitCode && UNIT_VALUES.has(product.unitCode as ListingUnit)
+      ? (product.unitCode as ListingUnit)
+      : null) ??
+    LISTING_UNITS.find((item) => item.label === product.unit)?.value ??
+    "kg";
+  const category =
+    LISTING_CATEGORIES.find((item) => item.id === product.category)?.id ??
+    product.category ??
+    LISTING_CATEGORIES[0]?.id ??
+    "grains";
+  return {
+    name: product.title,
+    description: product.description,
+    category,
+    unit,
+    price: Number.isFinite(product.price) ? String(product.price) : "",
+    quantityAvailable:
+      typeof product.quantityAvailable === "number" &&
+      Number.isFinite(product.quantityAvailable)
+        ? String(product.quantityAvailable)
+        : "",
+    minOrderQuantity: Number.isFinite(product.moq) ? String(product.moq) : "",
+    shelfLife:
+      product.shelfLifeRaw === undefined
+        ? product.shelf === "—"
+          ? ""
+          : product.shelf
+        : (product.shelfLifeRaw ?? ""),
+    origin:
+      product.originRaw === undefined
+        ? product.origin
+        : (product.originRaw ?? ""),
+  };
+}
+
+/** Applies saved form values to the card model for immediate feedback. */
+export function applyListingValues(
+  product: Product,
+  values: ListingItemValues,
+): Product {
+  const unit = LISTING_UNITS.find((item) => item.value === values.unit);
+  const category = LISTING_CATEGORIES.find(
+    (item) => item.id === values.category,
+  );
+  const price = Number(values.price.trim());
+  const moq = Number(values.minOrderQuantity.trim());
+  const quantity = Number(values.quantityAvailable.trim() || "0");
+  const shelfLife = values.shelfLife.trim();
+  const origin = values.origin.trim();
+  const name = values.name.trim();
+
+  return {
+    ...product,
+    title: name,
+    description: values.description.trim(),
+    category: values.category,
+    categoryName: category?.label ?? product.categoryName,
+    unit: unit?.label ?? values.unit,
+    unitCode: values.unit,
+    price: Number.isFinite(price) ? price : product.price,
+    moq: Number.isFinite(moq) ? moq : product.moq,
+    quantityAvailable: Number.isFinite(quantity)
+      ? quantity
+      : product.quantityAvailable,
+    stock: Number.isFinite(quantity) ? quantity > 0 : product.stock,
+    shelf: shelfLife || "—",
+    shelfLifeRaw: shelfLife || null,
+    origin: origin || product.location || "Nepal",
+    originRaw: origin || null,
+    imageAlt: `${name}${origin ? ` from ${origin}` : ""}`,
   };
 }

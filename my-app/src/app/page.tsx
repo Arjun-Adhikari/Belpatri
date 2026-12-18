@@ -9,9 +9,9 @@ import {
 
 import { Container } from "@/components/layout/container";
 import {
-  BulkDeleteBar,
-  BulkDeleteProvider,
-} from "@/components/marketplace/bulk-delete";
+  ListingActionsBar,
+  ListingActionsProvider,
+} from "@/components/marketplace/listing-actions";
 import { CategoryPills } from "@/components/marketplace/category-pills";
 import { ListingUpload } from "@/components/marketplace/listing-upload";
 import { MarketHero } from "@/components/marketplace/market-hero";
@@ -151,10 +151,10 @@ export default async function HomePage({
           </div>
         </section>
       ) : (
-        <BulkDeleteProvider items={listings}>
+        <ListingActionsProvider items={listings}>
           <ListingUpload market={market} />
 
-          <BulkDeleteBar signedIn={signedIn} />
+          <ListingActionsBar signedIn={signedIn} />
 
           <CategoryPills market={market} active={category} q={query || undefined} />
 
@@ -170,7 +170,7 @@ export default async function HomePage({
 
             <SelectableProductGrid resetHref={resetHref} denseOnMobile />
           </section>
-        </BulkDeleteProvider>
+        </ListingActionsProvider>
       )}
     </Container>
   );
