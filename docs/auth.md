@@ -128,6 +128,16 @@ post-auth redirects use `NEXT_PUBLIC_CLERK_SIGN_{IN,UP}_FALLBACK_REDIRECT_URL` (
 | `src/components/auth/auth-controls.tsx` | The header's only Clerk-aware element (`<Show when="signed-in" / "signed-out">`). |
 | `src/components/auth/use-sign-out.ts` | Wraps `useClerk().signOut()` so account UI stays provider-free. |
 | `src/lib/api-client.ts` | `useApiClient()` → `Authorization: Bearer <getToken()>`, with one `skipCache` retry on 401. |
+| `src/lib/server-auth.ts` | `getServerAuthState()` for server components; the only server-side `auth()` call site. Keeps `@clerk/nextjs/server` behind the adapter. |
+
+Server pages (`src/app/page.tsx`, `src/app/vendors/[slug]/page.tsx`) call `getServerAuthState()`
+and pass a plain `signedIn` boolean to client components. The catalogue delete bar therefore
+renders from the server session instead of flickering through a client auth check; feature
+components still use `useAuthState()` for interactive actions.
+
+Listing writes are currently gated by **valid sign-in only** in
+`backend/src/services/listing-policy.ts`. Verified-profile ownership is deliberately deferred;
+see `my-app/docs/future/listing-ownership-permissions.md`.
 
 ### Why Bearer tokens, not cookies
 
@@ -138,7 +148,7 @@ not sent to `:8080`, and making it cross-site would need `SameSite=None; Secure`
 ## Testing
 
 ```powershell
-pnpm test                    # 11 unit tests: idempotency, concurrent provisioning, soft-delete, webhook parsing
+pnpm test                    # 21 unit tests: idempotency, concurrent provisioning, soft-delete, webhook parsing, listing validation/policy
 node scripts/smoke-auth.ts   # 18 HTTP-level checks against the real app in AUTH_MODE=clerk
 ```
 

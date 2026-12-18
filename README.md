@@ -33,7 +33,7 @@ before the API can serve data.
 | `pnpm build` | `tsc` → `dist/` |
 | `pnpm start` | run the compiled build |
 | `pnpm typecheck` | `tsc --noEmit` for `src/`, `scripts/` and `tests/` |
-| `pnpm test` | `node --test` suite (auth provisioning, concurrency, webhook parsing) |
+| `pnpm test` | `node --test` suite (21 cases: auth provisioning, concurrency, webhook parsing, listing validation/policy) |
 | `pnpm lint` | Biome check (format + lint + import order) |
 | `pnpm lint:fix` | apply safe Biome fixes |
 | `pnpm db:generate` | schema → SQL migration in `drizzle/` |
@@ -42,6 +42,8 @@ before the API can serve data.
 | `pnpm db:studio` | Drizzle Studio |
 | `node scripts/smoke-phase-a.ts` | end-to-end rule/constraint checks |
 | `node scripts/smoke-auth.ts` | signed/tampered Clerk webhook + provisioning lifecycle (runs the real app in `AUTH_MODE=clerk`) |
+| `node scripts/smoke-products.ts` | HTTP catalogue + listing lifecycle, auth barrier, batch upload/delete |
+| `node scripts/seed-catalogue.ts` | idempotent catalogue seed (safe to re-run; restores missing seed rows) |
 
 > **Never run `pnpm db:push`** against a real database. It does not know about the
 > `set_updated_at()` triggers and can drop objects it does not track.
@@ -64,8 +66,12 @@ auth_identities ──N:1── users ──1:0..1── farmers ──1:N──
 - A `users` row with **no** profile is a customer-only account.
 - One account may hold **both** a farmer and a business profile (second one added later, KYC-gated).
 - `products` has exactly one owner: `farmer_id` **xor** `business_id` (`CHECK num_nonnulls(...) = 1`).
+  `market = 'farmer'` exactly when the row is farmer-owned; `managed` and `vendor` rows are
+  business-owned (`CHECK products_market_owner`).
 - `verification_documents` has exactly one subject: `farmer_id` **xor** `business_id`.
-- `products.price` / `quantity_available` are `numeric` with non-negative CHECKs.
+- `products.price` / `quantity_available` / `min_order_quantity` are `numeric` with non-negative CHECKs.
+- Listings also carry `market`, `min_order_quantity`, `shelf_life`, `origin` and `created_by`.
+  New HTTP listings start `active`, with `image_url = null` until image upload exists.
 - Currency defaults to **NPR**.
 - Slugs are unique **per seller**, via two partial unique indexes (Postgres treats `NULL` as distinct).
 - `users.email` is nullable (`NULL` = phone/OAuth-only sign-up) and unique case-insensitively
@@ -79,7 +85,9 @@ auth_identities ──N:1── users ──1:0..1── farmers ──1:N──
 | Only `verificationStatus = 'verified'` profiles may publish | `src/services/sellers.ts` |
 | Product writes need `sellerType: "farmer" \| "vendor"` | `src/services/products.ts` |
 | Only `role = 'admin'` users may verify/reject profiles | `src/services/verification.ts` |
-| Public catalog shows `active` products only | `src/services/products.ts` (`scope: "all"`) |
+| Public catalogue shows `active` products only | `src/services/products.ts` |
+| Every listing write requires a valid session | `src/routes/v1.ts` auth barrier |
+| Listing ownership is **temporarily** open to any signed-in user | `src/services/listing-policy.ts` (`TODO(phase-2)`) |
 | A buyer cannot purchase from their own profile | **deferred** — order layer (Phase B) |
 
 ### Error handling
@@ -89,17 +97,40 @@ status and default message, and `AppError` accepts only a known code — a typo 
 Postgres SQLSTATEs are mapped centrally (`23505`, `23503`, `23514`, `22P02`). Responses are
 `{ error, code }` so clients can branch on `code` rather than message text.
 
-### Listing products
+### Catalogue and listing API
 
-`listProducts` takes a discriminated union, so a half-specified seller filter cannot be typed:
+`/api/v1` has an explicit auth barrier in `src/routes/v1.ts`: public catalogue reads are
+registered **before** `router.use(authenticate)`, so everything added after it is authenticated by
+default.
 
-```ts
-await listProducts({ scope: "all", category: "vegetables" });
-await listProducts({ scope: "seller", sellerType: "farmer", userId, status: "draft" });
-```
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/products` | public | Active listings; filters `market`, `category`, `q`, `sellerId`, `limit`, `offset` |
+| `GET` | `/api/v1/products/:slug` | public | Active listing by slug (404 when unknown/archived) |
+| `GET` | `/api/v1/stores` | public | Verified storefronts with their active listings |
+| `GET` | `/api/v1/stores/:slug` | public | One storefront + active listings |
+| `GET` | `/api/v1/account/summary` | session | Caller's internal user + seller profiles |
+| `GET` | `/api/v1/listing-options` | session | Managed desk, verified vendors and farmers for the listing form |
+| `GET` | `/api/v1/seller/products` | session | Listings created by the caller, all statuses |
+| `POST` | `/api/v1/products` | session | Create one active listing |
+| `POST` | `/api/v1/products/batch` | session | Create up to 50 listings atomically |
+| `PATCH` | `/api/v1/products/:id` | session | Update editable fields/status |
+| `DELETE` | `/api/v1/products/:id` | session | Archive (`status = 'archived'`) |
+| `POST` | `/api/v1/products/batch-delete` | session | Permanently delete up to 50 ids |
 
-`scope: "all"` is the public catalog and is always restricted to `status = 'active'`. Drafts and
-archived rows are only reachable through `scope: "seller"`.
+Public responses use one DTO (`toListingDto`) with owner relations flattened to
+`vendor` / `farmer`. Listing writes are validated with Zod (`src/validation/products.ts`);
+`market`/`ownerId` resolve to exactly one owner, and the batch cap is `MAX_BATCH_SIZE = 50`.
+
+Batch delete is deliberately different from the single `DELETE`: it is a **permanent** hard delete
+used by the catalogue's select-to-delete UI. It dedupes requested ids, checks
+`assertCanMutateListing` for every existing row, deletes in one statement, and returns
+`{ deletedIds, missingIds, count }` so the client can clear rows that were already gone. Single
+`DELETE` remains the soft archive used by seller listings.
+
+The older `listProducts({ scope })` service helper remains for the Phase A seller functions.
+`scope: "all"` is always restricted to `status = 'active'`; drafts and archived rows are only
+reachable through `scope: "seller"`.
 
 ## Adding a table
 
@@ -111,15 +142,20 @@ archived rows are only reachable through `scope: "seller"`.
 
 ## Current scope
 
-Implemented: farmer/vendor profiles, KYC documents, products, verification flow, and the
-authentication boundary (Clerk today, provider-neutral by construction).
+Implemented: farmer/vendor profiles, KYC documents, products/listings, verification flow, the
+provider-neutral authentication boundary (Clerk today), public catalogue/storefront reads, seller
+listing CRUD, batch upload, and permanent batch delete. Listings are backed by Postgres and seeded
+with the idempotent catalogue script.
 
-HTTP routes: `GET /health`, `POST /api/v1/webhooks/clerk` (Clerk mode only), and the authenticated
-`GET /api/v1/account/summary`. Everything under `/api/v1` is authenticated by default because
-`src/routes/v1.ts` mounts `authenticate` with `router.use` before any handler.
+Also implemented: Zod request validation for listing routes, pagination/filtering, CORS for the
+frontend origin, a typed error catalogue, 21 unit tests, and three HTTP smoke scripts.
 
-Deferred: Belpatri self-managed section, orders/cart (incl. self-purchase rule), onboarding/profile
-creation routes, request validation (zod), pagination, security middleware, structured logging,
-CI, soft-delete revival policy, `categories` table, KYC file storage.
+The public/storefront API contract is consumed by `my-app`, whose README documents the UI state
+and routes. Deferred listing-ownership rules are tracked in
+`my-app/docs/future/listing-ownership-permissions.md`.
+
+Deferred: verified listing ownership (the `listing-policy.ts` TODO), orders/cart (incl.
+self-purchase rule), onboarding/profile creation routes, image upload, Belpatri admin UI,
+structured logging, CI, soft-delete revival policy, `categories` table, and KYC file storage.
 
 See `docs/auth.md`, `docs/phase-a-plan.md` and `docs/phase-a-issues.md`.

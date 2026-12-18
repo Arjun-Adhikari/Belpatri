@@ -270,10 +270,10 @@ Gap table above is partly closed here; see `docs/auth.md` for the full design.
 |---|---|
 | No auth | Closed - `AuthProvider` adapter, `authenticate` middleware, Clerk webhook, dev provider |
 | `users.isAdmin` boolean | Closed - `users.role` (`customer`/`seller`/`admin`) with a CHECK, `is_admin` dropped |
-| No test runner / CI | Partly closed - `pnpm test` (node:test, 11 cases, rollback-isolated); CI still absent |
+| No test runner / CI | Partly closed - `pnpm test` (node:test, 11 cases at this slice, now 21; rollback-isolated); CI still absent |
 | Services import the `db` singleton | Unchanged - new auth services take `tx`; older services still use the singleton |
 | `userId` is a service parameter | Unchanged - `req.currentUser.id` exists, services not yet refactored to `actor` |
-| Soft deletes | `users.deleted_at` exists; domain tables still hard-delete |
+| Soft deletes | `users.deleted_at` exists; single listing `DELETE` soft-archives, while the newer batch-delete endpoint intentionally hard-deletes |
 
 ### Migration notes
 
@@ -285,3 +285,66 @@ Gap table above is partly closed here; see `docs/auth.md` for the full design.
   interactively when a column is dropped and another added in the same table, and the prompt needs
   a TTY.
 - Apply both together; code from this commit reads `role` and never `is_admin`.
+
+---
+
+## Catalogue, listings, and batch delete - 2026-12-17/18
+
+Implementation went beyond Phase A's initial product table: the marketplace now reads a real
+Postgres-backed catalogue, sellers manage listings, and the UI supports both archive and
+permanent batch delete.
+
+### Schema and migrations
+
+- `0005_product_listing_fields.sql` adds the listing contract: `market` (`managed | vendor |
+  farmer`), `min_order_quantity`, `shelf_life`, `origin`, `created_by`, and the
+  `products_market_owner` CHECK tying `market = 'farmer'` to farmer ownership. New listings
+  default `quantity_available` from the form, `image_url = null`, and `status = 'active'`.
+- `0006_slow_vance_astro.sql` removes the harvest-batch and moisture fields from the schema,
+  seed data, validation, services, and API DTOs. No product field for either remains.
+- Neon runtime uses the pooled `DATABASE_URL`; migrations prefer direct
+  `DATABASE_URL_UNPOOLED` (`drizzle.config.ts`). The pooler rejected startup
+  `options: "-c statement_timeout=..."`, so `src/db/index.ts` enforces a client-side
+  `query_timeout: 10_000` instead.
+- Database is seeded with `node scripts/seed-catalogue.ts` (idempotent; deterministic ids allow
+  restoring missing seed rows without duplicating existing ones).
+
+### Auth barrier and routes
+
+`src/routes/v1.ts` registers public catalogue reads **before** `router.use(authenticate)`:
+`/products`, `/products/:slug`, `/stores`, `/stores/:slug`. Everything after the barrier is
+session-protected and includes account summary, listing options, seller listings, single/batch
+create, single update/archive, and permanent batch delete.
+
+- `POST /api/v1/products/batch` accepts up to 50 items and inserts them in one transaction.
+- `DELETE /api/v1/products/:id` remains a soft archive (`status = 'archived'`).
+- `POST /api/v1/products/batch-delete` is a **permanent hard delete** added for the catalogue
+  select-to-delete UI. It dedupes ids, policy-checks every existing row, deletes in one SQL
+  statement, and returns `{ deletedIds, missingIds, count }`.
+- `listing-options` returns only verified vendors/farmers plus the managed desk; the managed desk
+  row owns `managed` listings and is excluded from the vendor list.
+- `src/services/listing-policy.ts` is the single authorization chokepoint for all listing writes.
+  It is intentionally open to any valid signed-in user for now; verified-owner rules are deferred
+  and tracked in `my-app/docs/future/listing-ownership-permissions.md`.
+
+### Tests and smoke checks
+
+- `pnpm test`: 21 tests, adding listing validation and listing-policy coverage.
+- `scripts/smoke-products.ts` covers public reads, auth barriers, listing lifecycle, batch create,
+  batch delete with deleted + already-missing ids, and idempotent repeat delete. Counts are
+  DB-derived so seeded data changes do not cause false failures.
+- `scripts/seed-catalogue.ts` restored the missing seed listing after smoke cleanup; test-only
+  `onion` and `garlic` rows were archived rather than hard-deleted.
+
+### Frontend cutover
+
+- Catalogue pages and vendor storefronts now fetch the backend API via `src/lib/catalog.ts`
+  (`import "server-only"`) and adapt listing DTOs into UI products; the app no longer renders mock
+  products from `src/lib/data.ts`.
+- Seller UI adds queued draft uploads (`POST /products/batch`), `seller/listings` edit/archive,
+  and select-to-delete with 50-id chunking matching `MAX_BATCH_SIZE`.
+- Batch-delete UI treats `deletedIds ∪ missingIds` as resolved (clears selection, cart snapshots,
+  and local tombstones); only HTTP/network/401 failures keep items selected.
+- Server pages call `src/lib/server-auth.ts` (`server-only`) instead of importing Clerk directly,
+  keeping provider-specific server auth behind one adapter. Route fallbacks (`error.tsx`,
+  `loading.tsx`, `not-found.tsx`) were added for the App Router.
