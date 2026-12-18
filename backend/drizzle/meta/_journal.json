@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794984685207,
+      "tag": "0000_lean_jigsaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796269536424,
+      "tag": "0001_profiles_products_kyc",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796270363754,
+      "tag": "0002_drop_redundant_product_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796995230048,
+      "tag": "0003_auth_identities",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796995247449,
+      "tag": "0004_drop_is_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797420152573,
+      "tag": "0005_product_listing_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797510487919,
+      "tag": "0006_slow_vance_astro",
+      "breakpoints": true
+    }
+  ]
+}
