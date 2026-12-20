@@ -139,13 +139,21 @@ Carts are never mixed across marketplaces or sellers.
 - `/seller/listings` loads the caller's listings from `GET /api/v1/seller/products`, supports
   status filters, `PATCH /api/v1/products/:id` edits (name, category, unit, price, stock, MOQ,
   shelf life, origin, status) and soft `DELETE /api/v1/products/:id` archive.
-- **Select to delete** on the catalogue (`BulkDeleteProvider`, `BulkDeleteBar`) for signed-in
-  users: select cards, confirm permanent deletion, calls `POST /api/v1/products/batch-delete` in
-  50-id chunks. `deletedIds` and `missingIds` both clear local rows/cart snapshots/selections;
-  only network/HTTP/401 failures leave items selected. Archive is the single-row soft delete;
-  batch delete is intentionally permanent.
+- **Select to delete** on the catalogue (`ListingActionsProvider` / `ListingActionsBar` in
+  `src/components/marketplace/listing-actions.tsx`) for signed-in users: select cards, confirm
+  permanent deletion, calls `POST /api/v1/products/batch-delete` in 50-id chunks. `deletedIds`
+  and `missingIds` both clear local rows/cart snapshots/selections; only network/HTTP/401
+  failures leave items selected. Archive is the single-row soft delete; batch delete is
+  intentionally permanent.
+- **Select to edit** on the same action bar: toggling edit mode shows a pencil on every visible
+  card and disables the rest of the card until the mode is cancelled. Clicking a pencil opens one
+  prefilled `ListingEditDialog` at a time (title, category, unit, price, available quantity, MOQ,
+  description, shelf life, origin; market/owner/visibility stay read-only). Saving sends
+  `PATCH /api/v1/products/:id`, updates the card immediately, shows a toast, refreshes server
+  data, and keeps edit mode active so another listing can be edited. Edit and delete modes are
+  mutually exclusive.
 - Future ownership rules are documented in `docs/future/listing-ownership-permissions.md`;
-  `deletableIds` support exists in the bulk-delete provider but is not yet fed by the API.
+  `deletableIds` support exists on the listing-actions provider but is not yet fed by the API.
 
 **Cart, checkout and orders (client-side/mock)**
 - Three isolated carts per marketplace, backed by a persisted Zustand store (`belpatri-cart-v1`) —
@@ -207,7 +215,7 @@ src/
     account/               # account screen + tiles
     auth/                  # auth controls, useAuthState, useSignOut
     layout/                # header, mobile tab bar, footer, container, logo
-    marketplace/           # catalogue, cards, bulk delete, upload, checkout, orders
+    marketplace/           # catalogue, cards, listing actions/edit dialog, upload, checkout, orders
     seller/                # seller listings view
     ui/                    # shadcn/ui primitives (Base UI)
   lib/

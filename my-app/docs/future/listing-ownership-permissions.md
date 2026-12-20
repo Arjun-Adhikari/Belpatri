@@ -35,16 +35,16 @@ Noted: 2026-12-17
 
 ### Frontend
 
-- Pass `deletableIds?: Set<string>` into `BulkDeleteProvider`; default = all.
+- Pass `deletableIds?: Set<string>` into `ListingActionsProvider`; default = all.
 - Non-deletable cards render without a checkbox and cannot be selected.
 - Hide the Select-to-delete bar when nothing is selectable.
-- Hide/gate Upload and Edit actions per market ownership.
+- Hide/gate Upload, Select-to-edit, and Edit actions per market ownership.
 - Surface 403 responses with a clear toast.
 
 ## Seams already in place
 
 - `assertCanMutateListing` chokepoint (`backend/src/services/listing-policy.ts`)
-- `BulkDeleteProvider` accepts an optional `deletableIds` set
+- `ListingActionsProvider` accepts an optional `deletableIds` set
 - Batch delete handler checks policy per id before deleting
 - `TODO(phase-2)` comment at each seam
 
@@ -53,6 +53,7 @@ Noted: 2026-12-17
 - `backend/src/services/listing-policy.ts`
 - `backend/src/routes/products.ts`
 - `backend/src/services/products.ts` (ownership columns if needed)
-- `src/components/marketplace/bulk-delete.tsx`
+- `src/components/marketplace/listing-actions.tsx`
+- `src/components/marketplace/listing-edit-dialog.tsx`
 - `src/components/marketplace/listing-upload.tsx`
 - `src/components/marketplace/product-card.tsx`
